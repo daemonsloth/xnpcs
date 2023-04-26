@@ -1,0 +1,5 @@
+2023/04/16-13:06:16.926607 7f05fffff700 Recovering log #6
+2023/04/16-13:06:16.927134 7f05fffff700 Level-0 table #8: started
+2023/04/16-13:06:16.928005 7f05fffff700 Level-0 table #8: 5599 bytes OK
+2023/04/16-13:06:16.930011 7f05fffff700 Delete type=0 #6
+2023/04/16-13:06:16.930345 7f05fffff700 Delete type=3 #4
