@@ -448,7 +448,7 @@ function connectWallet() {
       connectButton.innerHTML = "Connected to Wallet";
       connectButton.disabled = true;
       updateUIforAccountStatus();
-      getContract();
+      getContracts();
     } else return false;
   })
   .then(() => true)
@@ -457,8 +457,9 @@ function connectWallet() {
   });
 }
 
-function getContract() {
+function getContracts() {
   spc = new web3.eth.Contract(SPC_CONTRACT_ABI, SPC_CONTRACT_ADDRESS);
+  sigveri = new web3.eth.Contract(SIGVERI_CONTRACT_ABI, SIGVERI_CONTRACT_ADDRESS);
 }
 
 function isWalletConnected() {
@@ -529,6 +530,9 @@ async function initiateChannel() {
 }
 
 async function refreshChannels() {
+  const table = document.querySelector("#channelTableBody");
+  table.innerHTML = "";
+  let rowIndex = 0;
   if(!isWalletConnected()) return;
   if(!localStorage[activeAccount]) {
     addAlert("warning", "No channels found!", "Wait or try to create a new channel");
@@ -539,18 +543,23 @@ async function refreshChannels() {
     alert("No channels have been added.")
     return;
   }
-  //const table = document.querySelector("#channelTable");
-  const table = document.querySelector("#channelTableBody");
-  table.innerHTML = "";
-  let rowIndex = 0;
+  
   const chList_1 = document.querySelector("#chlist_1");
   chList_1.innerHTML = "";
+  
+  const chList_2 = document.querySelector("#chlist_2");
+  chList_2.innerHTML = "";
+  
   for(const channel of channelList) { // 'channel' has locally (offchain) known state of itself
     const channelId = channel.id;
     
-    const option = document.createElement("option"); // updating selection lists
-    option.text = channelId;
-    chList_1.add(option);
+    const option1 = document.createElement("option"); // updating selection lists
+    option1.text = channelId;
+    chList_1.add(option1);
+
+    const option2 = document.createElement("option"); // updating selection lists
+    option2.text = channelId;
+    chList_2.add(option2);
     
     const onChainChannelData = await spc.methods.channels(channelId).call(); // channel data fetched from the contract's storage
     let myAddr = activeAccount, partnerAddr;
