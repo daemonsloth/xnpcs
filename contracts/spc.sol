@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: No-License
+pragma solidity >=0.8.0;
+
+import "./signVerification.sol";
+
+/**
+ * @title Simple Payment Channel
+ * @dev Establishes payment channels between users on a single blockchain
+ */
+contract spc {
+
+    uint public totalChannels; // stores total number of channels
+
+    signVerification public proofVerifier;
+
+    constructor() {
+        totalChannels = 0;
+        proofVerifier = new signVerification();
+    }
+
+    struct Channel {
+        uint id;
+        address a;
+        address b;
+        mapping(address => uint256) balance;
+        uint lastNonce; // last known nonce used during withdrawal
+        uint established; // to verify if both participant has completed funding operation
+        uint fundingBlockNumber;
+        uint withdrawalBlockNumber;
+        address lastWithdrawer;
+        uint isClosed; // if set to, the channel is considered deleted (soft delete)
+    }
+    /**
+     established:
+      0 : none has completed funding
+      1 : exactly one of them has completed funding
+      2 : both of them has completed funding (funding phase is complete)
+     */
+
+    Channel[] public channels;
+
+    event channelInitiation(address a, address b, uint channelId);
+
+    function initiateChannel(address a, address b) public returns(uint) {
+        require(msg.sender == a || msg.sender == b); // must be initiated by only either one of participants
+        uint channelId = totalChannels;
+        Channel storage newChannel = channels.push();
+        newChannel.id = channelId;
+        newChannel.a = a;
+        newChannel.b = b;
+        newChannel.fundingBlockNumber = block.number;
+        totalChannels++;
+        emit channelInitiation(a, b, channelId);
+        return channelId;
+    }
+
+    function fundChannel(uint channelId) public payable {
+        Channel storage currChannel = channels[channelId];
+        require(currChannel.isClosed == 0); // to make sure it is not closed
+        require(block.number <= currChannel.fundingBlockNumber + 100); // it is within funding time
+        address a = currChannel.a;
+        address b = currChannel.b;
+        require(a != address(0) && currChannel.established < 2); // to make sure that channel exists
+        require(msg.sender == a || msg.sender == b); // to make sure it is paid by only respective owners
+        require(currChannel.balance[msg.sender] == 0); // to make sure that same participant does not fund it twice to manipulate channel state
+        currChannel.established++;
+        currChannel.balance[msg.sender] = msg.value;
+    }
+
+    event withdrawal(uint channelId);
+
+    function initiateChannelWithdraw(uint channelId, uint bal_a, uint bal_b, uint nonce, bytes memory signature) public {
+        Channel storage currChannel = channels[channelId];
+        address a = currChannel.a;
+        address b = currChannel.b;
+        require(msg.sender == a || msg.sender == b); // must be initiated by only either one of participants
+        require(currChannel.isClosed == 0); // to make sure it is not already closed
+        require(block.number > currChannel.fundingBlockNumber + 50); // to make sure that funding phase is over
+        emit withdrawal(channelId);
+        if(currChannel.established == 0) {
+            currChannel.isClosed = 1;
+        }
+        else if(currChannel.established == 1) { // no need to check for proof if only one of them funded
+            address payable to = payable(msg.sender);
+            to.transfer(currChannel.balance[msg.sender]);
+            currChannel.isClosed = 1;
+        } else { // wait for timeout or confirmation from both
+            require(bal_a + bal_b == currChannel.balance[a] + currChannel.balance[b]); // sum of balance must be consistent
+            currChannel.withdrawalBlockNumber = block.number;
+            address signer;
+            if(a == msg.sender) signer = b;
+            else signer = a;
+            if(proofVerifier.verify(signer, a, b, bal_a, bal_b, nonce, signature)) {
+                currChannel.balance[a] = bal_a;
+                currChannel.balance[b] = bal_b;
+                currChannel.lastNonce = nonce;
+                currChannel.lastWithdrawer = msg.sender;
+            } else {
+                revert();
+            }
+        }
+    }
+
+    function updateWithdraw(uint channelId, uint bal_a, uint bal_b, uint nonce, bytes memory signature) public {
+        Channel storage currChannel = channels[channelId];
+        address a = currChannel.a;
+        address b = currChannel.b;
+        require(msg.sender == a || msg.sender == b);
+        require(msg.sender != currChannel.lastWithdrawer);
+        require(currChannel.established > 0); // to make sure this channel is atleast partially formed
+        require(currChannel.isClosed == 0); // to make sure it is not already closed
+        address signer;
+        if(a == msg.sender) signer = b;
+        else signer = a;
+        if(proofVerifier.verify(signer, a, b, bal_a, bal_b, nonce, signature)) {
+            if(nonce > currChannel.lastNonce) { // consider latest balance proof and perform withdrawal immediately
+                require(bal_a + bal_b == currChannel.balance[a] + currChannel.balance[b]); // sum of balance must be consistent
+                currChannel.balance[a] = bal_a;
+                currChannel.balance[b] = bal_b;
+                currChannel.lastNonce = nonce;
+            } else {
+                require(currChannel.balance[a] == bal_a);
+                require(currChannel.balance[b] == bal_b);
+                require(currChannel.lastNonce == nonce);
+                currChannel.lastWithdrawer = msg.sender;
+            }
+            address payable a_pay = payable(a);
+            address payable b_pay = payable(b);
+            a_pay.transfer(currChannel.balance[a]);
+            b_pay.transfer(currChannel.balance[b]);
+            currChannel.isClosed = 1;
+        } else {
+            revert();
+        }
+
+    }
+
+    // Used to call if other participant did not call updateWithdraw() and withdrawal timeout is complete
+    function closeChannel(uint channelId) public {
+        Channel storage currChannel = channels[channelId];
+        address a = currChannel.a;
+        address b = currChannel.b;
+        require(msg.sender == currChannel.lastWithdrawer);
+        require(currChannel.established > 0);
+        require(currChannel.isClosed == 0);
+        require(block.number > currChannel.withdrawalBlockNumber + 100); // to make sure that waiting time is over
+        address payable a_pay = payable(a);
+        address payable b_pay = payable(b);
+        a_pay.transfer(currChannel.balance[a]);
+        b_pay.transfer(currChannel.balance[b]);
+        currChannel.isClosed = 1;
+    }
+
+}

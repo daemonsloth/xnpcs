@@ -7,19 +7,19 @@ pragma solidity >=0.7.0;
  */
 contract xpc {
 
-    uint public lastId;
+    uint public totalChannels;
     address ethrelay;
 
     constructor(address ethrelay_address) {
-        lastId = 0;
+        totalChannels = 0;
         ethrelay = ethrelay_address;
     }
 
     struct Channel {
         uint id;
-        address a1; // A1 & B1 belong to this chain
+        address a1; // A1 & B1 belong to first chain
         address b1;
-        address a2; // A2 & B2 belong to other chain
+        address a2; // A2 & B2 belong to second chain
         address b2;
         mapping(address => uint256) balance;
         uint fundingBlockNumber;
@@ -29,18 +29,18 @@ contract xpc {
     mapping(uint => Channel) channels;
 
     function initiateChannel(address a1, address b1, address a2, address b2) public {
-        lastId++;
-        channels[lastId].balance[a1] = 0;
-        channels[lastId].balance[b1] = 0;
-        channels[lastId].balance[a2] = 0;
-        channels[lastId].balance[b2] = 0;
-        channels[lastId].a1 = a1;
-        channels[lastId].b1 = b1;
-        channels[lastId].a2 = a2;
-        channels[lastId].b2 = b2;
-        channels[lastId].fundingBlockNumber = block.number;
-        channels[lastId].verified = 0;
-
+        uint channelId = totalChannels;
+        channels[channelId].balance[a1] = 0;
+        channels[channelId].balance[b1] = 0;
+        channels[channelId].balance[a2] = 0;
+        channels[channelId].balance[b2] = 0;
+        channels[channelId].a1 = a1;
+        channels[channelId].b1 = b1;
+        channels[channelId].a2 = a2;
+        channels[channelId].b2 = b2;
+        channels[channelId].fundingBlockNumber = block.number;
+        channels[channelId].verified = 0;
+        totalChannels++;
     }
 
     function fundChannel(uint channelId) external payable {
