@@ -36,16 +36,24 @@ h2 {
   transition: 0.5s all;
 }
 
-
+#bp_data {
+  width: 400px;
+  border: 1px solid #969696;
+  padding: 20px;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
 
 
 
 /* bootstrap fixes */
 
+
 .nav-link[data-bs-target] {
   color: rgb(33, 33, 33);
-  margin: 0 10px 0 0;
+  /* margin: 0 10px 0 0; */
   border: 1px solid rgb(205, 205, 205);
+  border-radius: 0px;
 }
 .nav-link[data-bs-target]:hover {
     color: var(--bs-btn-hover-color);
@@ -54,8 +62,10 @@ h2 {
 }
 .nav-link[data-bs-target].active {
     color: var(--bs-btn-hover-color);
-    background-color: var(--bs-btn-hover-bg);
+    /* background-color: var(--bs-btn-hover-bg); */
+    background-color: var(--bs-btn-active-bg);
     border-color: var(--bs-btn-hover-border-color);
+    /* border-radius: 20px; */
 }
 
 .btn {

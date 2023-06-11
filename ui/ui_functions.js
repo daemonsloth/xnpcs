@@ -11,6 +11,12 @@ function updateUIforAccountDisconnected() {
   updateUIforAccountStatus();
 }
 
+function updateOffChainTransferUI() {
+  const showBpPlace = document.querySelector("#bp_data");
+  showBpPlace.innerHTML = "";
+  showBpPlace.style.display = "none";
+}
+
 window.ethereum.on('accountsChanged', function (accounts) {
   if(accounts[0]) {
     activeAccount = accounts[0].toLowerCase();
@@ -25,14 +31,21 @@ window.ethereum.on('disconnect', function (accounts) {
   updateUIforAccountDisconnected();
 })
 
-function displaySpinner(elementId) {
-  const spinnerElement = document.querySelector("#"+elementId);
-  spinnerElement.style.opacity = "1";
+function displaySpinner(elementId, message) {
+  const spinnerTag = `<div class="loader animate__animated animate__fadeIn">
+                        <div class="spinner-border" role="status"></div> 
+                        <div style="transform: translate(10px, -7px); display: inline-block;">
+                          <span>${message}...</span>
+                        </div>
+                      </div>`;
+  const parent = document.querySelector("#"+elementId);
+  parent.innerHTML = spinnerTag;
 }
 
 function hideSpinner(elementId) {
-  const spinnerElement = document.querySelector("#"+elementId);
-  spinnerElement.style.opacity = "0";
+  const parent = document.querySelector("#"+elementId);
+  // parent.innerHTML = "";
+  const spinnerElement = parent.firstChild;
 }
 
 function createElementFromHTML(htmlString) {

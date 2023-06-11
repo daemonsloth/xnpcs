@@ -5,16 +5,16 @@ pragma solidity ^0.8.0;
 contract signVerification {
 
     // 
-    function getMessageHash(address _a, address _b, uint bal_a, uint bal_b, uint _nonce) public pure returns (bytes32) {
-        return keccak256(abi.encodePacked(_a, _b, bal_a, bal_b, _nonce));
+    function getMessageHash(uint channelId, uint bal_a, uint bal_b, uint _nonce) public pure returns (bytes32) {
+        return keccak256(abi.encodePacked(channelId, bal_a, bal_b, _nonce));
     }
 
     function getEthSignedMessageHash(bytes32 _messageHash) public pure returns (bytes32) {
         return keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", _messageHash));
     }
 
-    function verify(address _signer, address _a, address _b, uint bal_a, uint bal_b, uint _nonce, bytes memory signature) public pure returns (bool) {
-        bytes32 messageHash = getMessageHash(_a, _b, bal_a, bal_b, _nonce);
+    function verify(address _signer, uint channelId, uint bal_a, uint bal_b, uint _nonce, bytes memory signature) public pure returns (bool) {
+        bytes32 messageHash = getMessageHash(channelId, bal_a, bal_b, _nonce);
         bytes32 ethSignedMessageHash = getEthSignedMessageHash(messageHash);
 
         return recoverSigner(ethSignedMessageHash, signature) == _signer;
