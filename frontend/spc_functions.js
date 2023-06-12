@@ -1,6 +1,6 @@
 const NULL_ACC = "No Wallet Connected";
 let activeAccount = NULL_ACC;
-const SPC_CONTRACT_ADDRESS = "0x95273484A0C0a0b7DbEdC28956fC56D2B5688919";
+const SPC_CONTRACT_ADDRESS = "0xecc8c7e8AA507bE113f5cC2243ed4A922c5Ee841";
 const SPC_CONTRACT_ABI = [
 	{
 		"inputs": [],
@@ -33,78 +33,6 @@ const SPC_CONTRACT_ABI = [
 		"type": "event"
 	},
 	{
-		"anonymous": false,
-		"inputs": [
-			{
-				"indexed": false,
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			}
-		],
-		"name": "withdrawal",
-		"type": "event"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"name": "channels",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "id",
-				"type": "uint256"
-			},
-			{
-				"internalType": "address",
-				"name": "a",
-				"type": "address"
-			},
-			{
-				"internalType": "address",
-				"name": "b",
-				"type": "address"
-			},
-			{
-				"internalType": "uint256",
-				"name": "lastNonce",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "established",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "fundingBlockNumber",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "withdrawalBlockNumber",
-				"type": "uint256"
-			},
-			{
-				"internalType": "address",
-				"name": "lastWithdrawer",
-				"type": "address"
-			},
-			{
-				"internalType": "uint256",
-				"name": "isClosed",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
 		"inputs": [
 			{
 				"internalType": "uint256",
@@ -123,6 +51,11 @@ const SPC_CONTRACT_ABI = [
 				"internalType": "uint256",
 				"name": "channelId",
 				"type": "uint256"
+			},
+			{
+				"internalType": "address",
+				"name": "signer",
+				"type": "address"
 			}
 		],
 		"name": "fundChannel",
@@ -132,35 +65,6 @@ const SPC_CONTRACT_ABI = [
 	},
 	{
 		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "address",
-				"name": "addr",
-				"type": "address"
-			}
-		],
-		"name": "getBalance",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "address",
-				"name": "a",
-				"type": "address"
-			},
 			{
 				"internalType": "address",
 				"name": "b",
@@ -212,32 +116,6 @@ const SPC_CONTRACT_ABI = [
 		"type": "function"
 	},
 	{
-		"inputs": [],
-		"name": "proofVerifier",
-		"outputs": [
-			{
-				"internalType": "contract signVerification",
-				"name": "",
-				"type": "address"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
-		"inputs": [],
-		"name": "totalChannels",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
 		"inputs": [
 			{
 				"internalType": "uint256",
@@ -269,9 +147,141 @@ const SPC_CONTRACT_ABI = [
 		"outputs": [],
 		"stateMutability": "nonpayable",
 		"type": "function"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": false,
+				"internalType": "uint256",
+				"name": "channelId",
+				"type": "uint256"
+			}
+		],
+		"name": "withdrawal",
+		"type": "event"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"name": "channels",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "id",
+				"type": "uint256"
+			},
+			{
+				"internalType": "address",
+				"name": "a",
+				"type": "address"
+			},
+			{
+				"internalType": "address",
+				"name": "b",
+				"type": "address"
+			},
+			{
+				"internalType": "address",
+				"name": "a_signer",
+				"type": "address"
+			},
+			{
+				"internalType": "address",
+				"name": "b_signer",
+				"type": "address"
+			},
+			{
+				"internalType": "uint256",
+				"name": "lastNonce",
+				"type": "uint256"
+			},
+			{
+				"internalType": "uint256",
+				"name": "established",
+				"type": "uint256"
+			},
+			{
+				"internalType": "uint256",
+				"name": "fundingBlockNumber",
+				"type": "uint256"
+			},
+			{
+				"internalType": "uint256",
+				"name": "withdrawalBlockNumber",
+				"type": "uint256"
+			},
+			{
+				"internalType": "address",
+				"name": "lastWithdrawer",
+				"type": "address"
+			},
+			{
+				"internalType": "uint256",
+				"name": "isClosed",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "channelId",
+				"type": "uint256"
+			},
+			{
+				"internalType": "address",
+				"name": "addr",
+				"type": "address"
+			}
+		],
+		"name": "getBalance",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "proofVerifier",
+		"outputs": [
+			{
+				"internalType": "contract signVerification",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "totalChannels",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
 	}
 ];
-const SIGVERI_CONTRACT_ADDRESS = "0xe9541d39D982c84BDB1F0b84B12fe01A715dA76e";
+const SIGVERI_CONTRACT_ADDRESS = "0x330E6c29060ECFa369370D7153865BbFb8e33564";
 const SIGVERI_CONTRACT_ABI = [
 	{
 		"inputs": [
@@ -460,13 +470,17 @@ function isWalletConnected() {
   } return true;
 }
 
-function addToLocalStorage(myAddr, channelId) { // adds new channelId for given address
+function addChannelToLocalStorage(myAddr, channelId, keypair) { // adds new channelId for given address
+  const mySigner = keypair.address;
+  const mySignerKey = keypair.privateKey;
   myAddr = myAddr.toLowerCase();
   const newObj = {
     id: channelId,
     nonce: 0,
     myBal: '0',
-    partnerBal: '0'
+    partnerBal: '0',
+    mySigner: mySigner,
+    mySignerKey: mySignerKey
   };
   if(localStorage[myAddr]) { // channels already exists for this address
     const channelMap = JSON.parse(localStorage[myAddr]);
@@ -476,6 +490,10 @@ function addToLocalStorage(myAddr, channelId) { // adds new channelId for given 
     const newMap = { [channelId] : newObj };
     localStorage.setItem(myAddr, JSON.stringify(newMap));
   }
+}
+
+function sendToPeer(friend, message) {
+  connections[friend].conn.dc.send(JSON.stringify(message));
 }
 
 async function initiateChannel() {
@@ -493,26 +511,39 @@ async function initiateChannel() {
   addAlert("info", "Please wait,","Channel creation is in progress...");
   
   //const contract = new web3.eth.Contract(SPC_CONTRACT_ABI, SPC_CONTRACT_ADDRESS);
+
+  const keypair = web3.eth.accounts.create(); // newly generated for signing offchain transactions
+  const mySigner = keypair.address;
   
-  const estimatedGas = await spc.methods.initiateChannel(myAddr, friendAddr).estimateGas({ from: myAddr });
+  const estimatedGas = await spc.methods.initiateChannel(friendAddr).estimateGas({ from: myAddr });
   const txnOptions = {
     from: myAddr,
     gasLimit: estimatedGas,
     gasPrice: 20000000000
   };
-  spc.methods.initiateChannel(myAddr, friendAddr).send(txnOptions)
+  spc.methods.initiateChannel(friendAddr).send(txnOptions)
   .on('confirmation', (confirmationNumber, receipt) => {
-    //console.log(receipt);
-    console.log("i'm called!!")
-    addAlert("success", "Channel created!","You and your partner should now fund this channel");
-    // contract.events.channelInitiation()
 
     const channelId = receipt.events.channelInitiation.returnValues.channelId;
+    addAlert("success", `ChannelID: ${channelId} created!`,`You and your partner should now fund this channel.`);
 
-    addToLocalStorage(activeAccount, channelId);
+    addChannelToLocalStorage(activeAccount, channelId, keypair);
 
     // NEED UPDATE : Add logic to send this channel details to partner via network
-    addToLocalStorage(friendAddr, channelId);
+    // addChannelToLocalStorage(friendAddr, channelId, keypair);
+    
+    const friend = document.querySelector("#peerlist_1").value;
+    const message = {
+      type: "initChannel",
+      data: {
+        id: channelId,
+        nonce: 0,
+        myBal: '0',
+        partnerBal: '0',
+        mySigner: mySigner
+      }
+    };
+    sendToPeer(friend, message);
   })
   .on('error', function(error, receipt) {
     addAlert("danger", "Channel creation failed!","Please refer to console logs..");
@@ -521,11 +552,12 @@ async function initiateChannel() {
   });
 }
 
-function updateLocalBalance(address, channelId, myBal, partnerBal, nonce) {
+function updateLocalBalance(address, channelId, myBal, partnerBal, nonce, partnerSignature) {
   const channelMap = JSON.parse(localStorage[address.toLowerCase()]);
   channelMap[channelId].myBal = myBal;
   channelMap[channelId].partnerBal = partnerBal;
   channelMap[channelId].nonce = nonce;
+  if(partnerSignature) channelMap[channelId].partnerSignature = partnerSignature;
   localStorage.setItem(address.toLowerCase(), JSON.stringify(channelMap));
 }
 
@@ -549,9 +581,21 @@ async function refreshChannels() {
   
   const chList_2 = document.querySelector("#chlist_2");
   chList_2.innerHTML = "";
+
+  const chList_3 = document.querySelector("#chlist_3");
+  chList_3.innerHTML = "";
+
+  const toDelete = [];
+
   for(const channelId in channelMap) { // 'channel' has locally (offchain) known state of itself
     if(channelMap.hasOwnProperty(channelId)) {
+      // if(onChainChannelData.isClosed == 1) {
+      //   toDelete.push(channelId);
+      //   continue;
+      // }
+
       const channel = channelMap[channelId];
+      
       const option1 = document.createElement("option"); // updating selection lists
       option1.text = channelId;
       chList_1.add(option1);
@@ -559,6 +603,10 @@ async function refreshChannels() {
       const option2 = document.createElement("option"); // updating selection lists
       option2.text = channelId;
       chList_2.add(option2);
+
+      const option3 = document.createElement("option"); // updating selection lists
+      option3.text = channelId;
+      chList_3.add(option3);
       
       const onChainChannelData = await spc.methods.channels(channelId).call(); // on chain channel data fetched from the smart contract's storage
       let myAddr = activeAccount, partnerAddr;
@@ -596,6 +644,58 @@ async function refreshChannels() {
       rowIndex++;
     }
   }
+  
+  let anyDeleted = false;
+  for(const id of toDelete) {
+    delete channelMap[id];
+    anyDeleted = true;
+  }
+  if(anyDeleted) { // VERYYYYY UGLY WAY TO DO IT.. PLEASE FIX IT!!!
+    localStorage.setItem(activeAccount, JSON.stringify(channelMap));
+    if(Object.keys(channelMap).length == 0) {
+      localStorage.removeItem(activeAccount);
+
+      const chList_1 = document.querySelector("#chlist_1");
+      chList_1.innerHTML = "";
+      
+      const chList_2 = document.querySelector("#chlist_2");
+      chList_2.innerHTML = "";
+
+      const chList_3 = document.querySelector("#chlist_3");
+      chList_3.innerHTML = "";
+
+      const nochan = "No Channels";
+
+      const option1 = document.createElement("option"); // updating selection lists
+      option1.text = nochan;
+      chList_1.add(option1);
+
+      const option2 = document.createElement("option"); // updating selection lists
+      option2.text = nochan;
+      chList_2.add(option2);
+
+      const option3 = document.createElement("option"); // updating selection lists
+      option3.text = nochan;
+      chList_3.add(option3);
+    }
+  }
+}
+
+// to interact with specific key-value pair of a particular channel
+function setLocalStorageKeyValue(account, channelId, key, value) {
+  const channelMap = JSON.parse(localStorage[account]);
+  channelMap[channelId][key] = value;
+  localStorage.setItem(account, JSON.stringify(channelMap));
+}
+
+function getLocalStorageKeyValue(account, channelId, key) {
+  const channelMap = JSON.parse(localStorage[account]);
+  const value = channelMap[channelId][key];
+  return value;
+}
+
+function resetLocalStateNonce(channelId) {
+  setLocalStorageKeyValue(activeAccount, channelId, "nonce", 0);
 }
 
 async function fundChannel() {
@@ -605,25 +705,26 @@ async function fundChannel() {
   let fundValue = document.querySelector("#fundInput").value;
   fundValue = Web3.utils.toWei(fundValue, 'ether');
   //console.log(fundValue);
+  const mySigner = getLocalStorageKeyValue(activeAccount, channelId, "mySigner");
 
   addAlert("info", "Please wait","Channel funding is in progress..");
   let estimatedGas;
   try {
-    estimatedGas = await spc.methods.fundChannel(channelId).estimateGas({ from: activeAccount, gasPrice:20000000000 });
+    estimatedGas = await spc.methods.fundChannel(channelId, mySigner).estimateGas({ from: activeAccount, gasPrice:20000000000, value: fundValue });
   } catch(error) {
     addAlert("danger", "Channel funding failed!","Please refer to console logs..");
     console.error(error);
     return;
   }
   //console.log(estimatedGas);
-  estimatedGas = Math.floor(1.5 * estimatedGas);
+  // estimatedGas = Math.floor(1.5 * estimatedGas);
   const txnOptions = {
     from: activeAccount,
     gasLimit: estimatedGas,
     gasPrice: 20000000000,
     value: fundValue
   };
-  spc.methods.fundChannel(channelId).send(txnOptions)
+  spc.methods.fundChannel(channelId, mySigner).send(txnOptions)
   .on('confirmation', (confirmationNumber, receipt) => {
     addAlert("success", "Channel funded!","Look at the status of your channel");
   })
@@ -635,8 +736,21 @@ async function fundChannel() {
   
 }
 
+function deleteChannelFromLocal(channelId) {
+  const channelMap = JSON.parse(localStorage[activeAccount]);
+  console.log(channelMap);
+  delete channelMap[channelId];
+  console.log(channelMap);
+  localStorage.setItem(activeAccount, JSON.stringify(channelMap));
+}
+
 async function generateProof() {
   if(!isWalletConnected()) return;
+  const friend = document.querySelector("#peerlist_2").value;
+  if(friend == "No Peers Connected") {
+    addAlert("danger", "No Peer Found!", "Connect with a peer first");
+    return;
+  }
 
   const chlist = document.querySelector("#chlist_2");
   const channelId = parseInt(chlist.value);
@@ -663,7 +777,7 @@ async function generateProof() {
 
   myBal = web3.utils.toBN(myBal).sub(web3.utils.toBN(transferValue)).toString();
   if(web3.utils.toBN(myBal).isNeg()) {
-    addAlert("danger","Invalid transfer","insufficient funds");
+    addAlert("danger","Invalid Transfer!","Insufficient funds");
     return;
   }
   partnerBal = web3.utils.toBN(partnerBal).add(web3.utils.toBN(transferValue)).toString();
@@ -678,41 +792,178 @@ async function generateProof() {
     bal_b = myBal;
     partnerAddr = a;
   }
-  // bal_a = offChainChannelData.bal_a;
-  // bal_a = parseFloat(Web3.utils.fromWei(bal_a, 'ether'));
-  // bal_b = offChainChannelData.bal_b;
-  // bal_b = parseFloat(Web3.utils.fromWei(bal_b, 'ether'));
-  // if(activeAccount == a.toLowerCase()) {
-  //   bal_a = bal_a - transferValue;
-  //   bal_b = bal_b + transferValue;
-  // } else {
-
-  // }
 
   nonce = parseInt(nonce) + 1;
 
   console.log(channelId, myBal, partnerBal, nonce);
 
-  const bpHash = await sigveri.methods.getMessageHash(channelId, myBal, partnerBal, nonce).call();
-  const signature = await web3.eth.personal.sign(bpHash, activeAccount);
+  const pk = getLocalStorageKeyValue(activeAccount, channelId, "mySignerKey");
 
-  // console.log(myBal);
+  const bpHash = await sigveri.methods.getMessageHash(channelId, bal_a, bal_b, nonce).call();
+  console.log("signing:", bpHash);
+  const signature = web3.eth.accounts.sign(bpHash, pk).signature;
+  // const signature  = await web3.eth.personal.sign(bpHash, activeAccount);
 
   updateLocalBalance(activeAccount, channelId, myBal, partnerBal, nonce);
 
   // Add logic to send this balance proof signature to partner
-  updateLocalBalance(partnerAddr, channelId, partnerBal, myBal, nonce);
-
-  const showBpPlace = document.querySelector("#bp_data");
-  showBpPlace.innerHTML = "Generated Balance Proof: <br>";
-  showBpPlace.innerHTML += "Your new balance: " + parseFloat(Web3.utils.fromWei(myBal, 'ether')).toFixed(18) + " ETH<br>";
-  showBpPlace.innerHTML += "Partner's new balance: " + parseFloat(Web3.utils.fromWei(partnerBal, 'ether')).toFixed(18) + " ETH<br>";
-  showBpPlace.innerHTML += "Nonce: " + nonce + "<br>";
-  showBpPlace.innerHTML += "Signature: <br>" + signature + "<br>";
-  showBpPlace.style.display = "block";
+  // updateLocalBalance(partnerAddr, channelId, partnerBal, myBal, nonce);
   
-  // console.log(bpHash);
-  // console.log(signature);
+  const message = {
+    type: "sendTxn",
+    data: {
+      id: channelId,
+      nonce: nonce,
+      myBal: myBal,
+      partnerBal: partnerBal,
+      mySignature: signature,
+      transferValue: transferValue
+    }
+  };
+  sendToPeer(friend, message);
+
+  const tval = parseFloat(Web3.utils.fromWei(transferValue, 'ether')).toFixed(6);
+
+  addAlert("warning", `Offchain Transaction Sent: ${tval} ETH`, " You may check your channel state");
+}
+
+// to get [bal_a, bal_b] in that particular order
+// this format is necessary when it comes to hashing and signing the data
+async function getOrderedBalances(channelId) {
+  const onChainChannelData = await spc.methods.channels(channelId).call();
+  const offChainChannelData = JSON.parse(localStorage[activeAccount])[channelId];
+
+  const myBal = offChainChannelData.myBal;
+  const partnerBal = offChainChannelData.partnerBal;
+
+  const a = onChainChannelData.a;
+  let bal_a, bal_b;
+  if(activeAccount == a.toLowerCase()) {
+    bal_a = myBal;
+    bal_b = partnerBal;
+  } else {
+    bal_a = partnerBal;
+    bal_b = myBal;
+  }
+  return [bal_a, bal_b];
+}
+
+async function initiateWithdraw() {
+  const channelId = document.querySelector("#chlist_3").value;
+
+  const offChainChannelData = JSON.parse(localStorage[activeAccount])[channelId];
+
+  const nonce = offChainChannelData.nonce; // from offchain data
+  const partnerSignature = offChainChannelData.partnerSignature;
+
+  const balances = await getOrderedBalances(channelId);
+  const bal_a = balances[0];
+  const bal_b = balances[1];
+
+  console.log(channelId);
+  console.log(bal_a);
+  console.log(bal_b);
+  console.log(nonce);
+  console.log(partnerSignature);
+
+  let estimatedGas;
+  try {
+    estimatedGas = await spc.methods.initiateChannelWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature).estimateGas({ from: activeAccount, gasPrice:20000000000 });
+  } catch(error) {
+    addAlert("danger", "Channel withdrawal failed!"," Please refer to console logs..");
+    console.error(error);
+    return;
+  }
+  //console.log(estimatedGas);
+  // estimatedGas = Math.floor(1.5 * estimatedGas);
+
+  const txnOptions = {
+    from: activeAccount,
+    gasLimit: estimatedGas,
+    gasPrice: 20000000000
+  };
+  spc.methods.initiateChannelWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature).send(txnOptions)
+  .on('confirmation', (confirmationNumber, receipt) => {
+    addAlert("info", "Channel withdrawal initiated!","Wait for your partner's validation");
+  })
+  .on('error', (error, receipt) => {
+    addAlert("success", "Channel withdrawal failed!","Please refer to console logs..");
+    console.error(error);
+    console.log(receipt);
+  });
+
+}
+
+async function validateWithdraw() {
+  const channelId = document.querySelector("#chlist_3").value;
+
+  const offChainChannelData = JSON.parse(localStorage[activeAccount])[channelId];
+
+  const nonce = offChainChannelData.nonce; // from offchain data
+  const partnerSignature = offChainChannelData.partnerSignature;
+
+  const balances = await getOrderedBalances(channelId);
+  const bal_a = balances[0];
+  const bal_b = balances[1];
+
+  console.log(channelId);
+  console.log(bal_a);
+  console.log(bal_b);
+  console.log(nonce);
+  console.log(partnerSignature);
+
+  let estimatedGas;
+  try {
+    estimatedGas = await spc.methods.updateWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature).estimateGas({ from: activeAccount, gasPrice:20000000000 });
+  } catch(error) {
+    addAlert("danger", "Channel withdrawal failed!"," Please refer to console logs..");
+    console.error(error);
+    return;
+  }
+
+  const txnOptions = {
+    from: activeAccount,
+    gasLimit: estimatedGas,
+    gasPrice: 20000000000
+  };
+  spc.methods.updateWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature).send(txnOptions)
+  .on('confirmation', (confirmationNumber, receipt) => {
+    addAlert("success", "Channel withdrawn!","Your funds are back to your account");
+  })
+  .on('error', (error, receipt) => {
+    addAlert("danger", "Channel withdrawal failed!","Please refer to console logs..");
+    console.error(error);
+    console.log(receipt);
+  });
+}
+
+async function closeChannel() {
+  const channelId = document.querySelector("#chlist_3").value;
+  let estimatedGas;
+  try {
+    estimatedGas = await spc.methods.closeChannel(channelId).estimateGas({ from: activeAccount, gasPrice:20000000000 });
+  } catch(error) {
+    addAlert("danger", "Channel withdrawal failed!"," Please refer to console logs..");
+    console.error(error);
+    return;
+  }
+
+  const txnOptions = {
+    from: activeAccount,
+    gasLimit: estimatedGas,
+    gasPrice: 20000000000
+  };
+  spc.methods.closeChannel(channelId).send(txnOptions)
+  .on('confirmation', (confirmationNumber, receipt) => {
+    addAlert("success", "Channel withdrawn!"," Your funds are back to your account.");
+  })
+  .on('error', (error, receipt) => {
+    addAlert("danger", "Channel withdrawal failed!","Please refer to console logs..");
+    console.error(error);
+    console.log(receipt);
+  });
 }
 
 setTimeout(connectWallet, 500);
+
+// setTimeout(() => console.clear(), 2000);

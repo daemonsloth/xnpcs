@@ -25,6 +25,8 @@ contract spc {
         uint id;
         address a;
         address b;
+        address a_signer;
+        address b_signer;
         mapping(address => uint256) balance;
         uint lastNonce; // last known nonce used during withdrawal
         uint established; // to verify if both participant has completed funding operation
@@ -44,16 +46,15 @@ contract spc {
 
     event channelInitiation(address a, address b, uint channelId);
 
-    function initiateChannel(address a, address b) public returns(uint) {
-        require(msg.sender == a || msg.sender == b); // must be initiated by only either one of participants
+    function initiateChannel(address b) public returns(uint) {
         uint channelId = totalChannels;
         Channel storage newChannel = channels.push();
         newChannel.id = channelId;
-        newChannel.a = a;
+        newChannel.a = msg.sender;
         newChannel.b = b;
         newChannel.fundingBlockNumber = block.number;
         totalChannels++;
-        emit channelInitiation(a, b, channelId);
+        emit channelInitiation(msg.sender, b, channelId);
         return channelId;
     }
 
@@ -62,7 +63,7 @@ contract spc {
         return currChannel.balance[addr];
     }
 
-    function fundChannel(uint channelId) public payable {
+    function fundChannel(uint channelId, address signer) public payable {
         Channel storage currChannel = channels[channelId];
         require(currChannel.isClosed == 0); // to make sure it is not closed
         require(block.number <= currChannel.fundingBlockNumber + FUNDING_TIME); // it is within funding time
@@ -70,6 +71,13 @@ contract spc {
         address b = currChannel.b;
         require(a != address(0) && currChannel.established < 2); // to make sure that channel exists and is not funded yet
         require(msg.sender == a || msg.sender == b); // to make sure it is paid by only respective owners
+        require(signer != address(0));
+        if(msg.sender == b) {
+            currChannel.b_signer = signer;
+        }
+        if(msg.sender == a) {
+            currChannel.a_signer = signer;
+        }
         require(currChannel.balance[msg.sender] == 0); // to make sure that same participant does not fund it twice to manipulate channel state (this may be allowed in future)
         currChannel.established++;
         currChannel.balance[msg.sender] = msg.value;
@@ -85,6 +93,7 @@ contract spc {
         require(msg.sender == a || msg.sender == b); // must be initiated by only either one of participants
         require(currChannel.isClosed == 0); // to make sure it is not already closed
         require(block.number > currChannel.fundingBlockNumber + FUNDING_TIME); // to make sure that funding phase is over
+        require(currChannel.withdrawalBlockNumber == 0); // to make both parties do no not attempt to initiate simultaneously
         emit withdrawal(channelId);
         if(currChannel.established == 0) { // no one funded the channel, close it immediately
             currChannel.isClosed = 1;
@@ -101,8 +110,8 @@ contract spc {
                 return;
             }
             address signer;
-            if(a == msg.sender) signer = b;
-            else signer = a;
+            if(a == msg.sender) signer = currChannel.b_signer;
+            else signer = currChannel.a_signer;
             if(proofVerifier.verify(signer, channelId, bal_a, bal_b, nonce, signature)) {
                 currChannel.balance[a] = bal_a;
                 currChannel.balance[b] = bal_b;
@@ -123,8 +132,8 @@ contract spc {
         require(currChannel.established > 0); // to make sure this channel is atleast partially formed
         require(currChannel.isClosed == 0); // to make sure it is not already closed
         address signer;
-        if(a == msg.sender) signer = b;
-        else signer = a;
+        if(a == msg.sender) signer = currChannel.b_signer;
+        else signer = currChannel.a_signer;
         if(proofVerifier.verify(signer, channelId, bal_a, bal_b, nonce, signature)) {
             if(nonce > currChannel.lastNonce) { // consider latest balance proof and perform withdrawal immediately
                 require(bal_a + bal_b == currChannel.balance[a] + currChannel.balance[b]); // sum of balance must be consistent
@@ -145,10 +154,9 @@ contract spc {
         } else {
             revert();
         }
-
     }
 
-    // Used to call if other participant did not call updateWithdraw() and withdrawal timeout is complete
+    // Used to call if the other participant did not call updateWithdraw() and withdrawal timeout is complete
     function closeChannel(uint channelId) public {
         Channel storage currChannel = channels[channelId];
         address a = currChannel.a;
