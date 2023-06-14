@@ -589,10 +589,11 @@ async function refreshChannels() {
 
   for(const channelId in channelMap) { // 'channel' has locally (offchain) known state of itself
     if(channelMap.hasOwnProperty(channelId)) {
-      // if(onChainChannelData.isClosed == 1) {
-      //   toDelete.push(channelId);
-      //   continue;
-      // }
+			const onChainChannelData = await spc.methods.channels(channelId).call(); // on chain channel data fetched from the smart contract's storage
+      if(onChainChannelData.isClosed == 1) {
+        toDelete.push(channelId);
+        continue;
+      }
 
       const channel = channelMap[channelId];
       
@@ -608,7 +609,6 @@ async function refreshChannels() {
       option3.text = channelId;
       chList_3.add(option3);
       
-      const onChainChannelData = await spc.methods.channels(channelId).call(); // on chain channel data fetched from the smart contract's storage
       let myAddr = activeAccount, partnerAddr;
       
       if(onChainChannelData.a.toLowerCase() == myAddr)partnerAddr = onChainChannelData.b;
@@ -679,6 +679,13 @@ async function refreshChannels() {
       chList_3.add(option3);
     }
   }
+}
+
+function getLocalStorage() {
+	if(activeAccount == NULL_ACC) return false;
+	if(!localStorage[activeAccount]) return false;
+	const channelMap = JSON.parse(localStorage[activeAccount]);
+	return channelMap;
 }
 
 // to interact with specific key-value pair of a particular channel
