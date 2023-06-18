@@ -6,6 +6,11 @@ let username = false;
 const connections = {};
 
 function send(message) {
+  if (server.readyState == WebSocket.CLOSED || server.readyState == WebSocket.CLOSING) {
+    addAlert("danger", "Failed to communicate with Signalling Server!", "Check server logs...");
+    return;
+  }
+ 
   message.name = username;
   server.send(JSON.stringify(message));
 }
@@ -13,8 +18,8 @@ function send(message) {
 function registerUser(uname) {
   // username = document.querySelector("#uname").value;
   username = uname;
-  console.log(username);
   if(username.length > 0) {
+    console.log(username);
     send({
       type: "login",
       name: username
@@ -22,27 +27,20 @@ function registerUser(uname) {
   }
 }
 
-function updateUIforPeerList(friend) {
-  let peerList = document.querySelector("#peerlist_1");
+function updateUIforPeerList(friend, elementId) {
+  let peerList = document.querySelector("#"+elementId);
   let isFirstPeer = false;
   if(peerList.value == "No Peers Connected") isFirstPeer = true;
   if(isFirstPeer) peerList.innerHTML = "";
   const option1 = document.createElement("option"); // updating selection lists
   option1.text = friend;
   peerList.add(option1);
-
-  peerList = document.querySelector("#peerlist_2");
-  isFirstPeer = false;
-  if(peerList.value == "No Peers Connected") isFirstPeer = true;
-  if(isFirstPeer) peerList.innerHTML = "";
-  const option2 = document.createElement("option");
-  option2.text = friend;
-  peerList.add(option2);
 }
 
 async function connectionOpenHandler(friend) {
   addAlert("info", friend + " Connected!", "You may now open channels with them.")
-  updateUIforPeerList(friend);
+  updateUIforPeerList(friend, "peerlist_1");
+  updateUIforPeerList(friend, "peerlist_2");
 }
 
 async function connectPeer(friend) {

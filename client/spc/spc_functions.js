@@ -436,6 +436,10 @@ const SIGVERI_CONTRACT_ABI = [
 ];
 let spc, sigveri;
 
+function addBig(num1, num2) {
+	return web3.utils.toBN(num1).add(web3.utils.toBN(num2)).toString();
+}
+
 function connectWallet() {
   ethereum.enable()
   .then(async () => {
@@ -465,9 +469,9 @@ function getContracts() {
 
 function isWalletConnected() {
   if(activeAccount == NULL_ACC) {
-    alert("You must be connected to wallet");
+    addAlert("warning", "No Wallet Connected!", "You must be connected to wallet");
     return false;
-  } return true;
+  } else return true;
 }
 
 function addChannelToLocalStorage(myAddr, channelId, keypair) { // adds new channelId for given address
@@ -508,7 +512,7 @@ async function initiateChannel() {
     alert("Both address are same");
     return;
   }
-  addAlert("info", "Please wait,","Channel creation is in progress...");
+  addAlert("info", "Please wait","Channel creation is in progress...");
   
   //const contract = new web3.eth.Contract(SPC_CONTRACT_ABI, SPC_CONTRACT_ADDRESS);
 
@@ -831,7 +835,7 @@ async function generateProof() {
 
   const tval = parseFloat(Web3.utils.fromWei(transferValue, 'ether')).toFixed(6);
 
-  addAlert("warning", `Offchain Transaction Sent: ${tval} ETH`, " You may check your channel state");
+  addAlert("warning", `Offchain Transaction Sent: ${tval} ETH`, "You may check your channel state");
 }
 
 // to get [bal_a, bal_b] in that particular order
@@ -856,6 +860,7 @@ async function getOrderedBalances(channelId) {
 }
 
 async function initiateWithdraw() {
+	if(!isWalletConnected()) return;
   const channelId = document.querySelector("#chlist_3").value;
 
   const offChainChannelData = JSON.parse(localStorage[activeAccount])[channelId];
@@ -877,7 +882,7 @@ async function initiateWithdraw() {
   try {
     estimatedGas = await spc.methods.initiateChannelWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature).estimateGas({ from: activeAccount, gasPrice:20000000000 });
   } catch(error) {
-    addAlert("danger", "Channel withdrawal failed!"," Please refer to console logs..");
+    addAlert("danger", "Channel withdrawal failed!","Please refer to console logs..");
     console.error(error);
     return;
   }
@@ -923,7 +928,7 @@ async function validateWithdraw() {
   try {
     estimatedGas = await spc.methods.updateWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature).estimateGas({ from: activeAccount, gasPrice:20000000000 });
   } catch(error) {
-    addAlert("danger", "Channel withdrawal failed!"," Please refer to console logs..");
+    addAlert("danger", "Channel withdrawal failed!","Please refer to console logs..");
     console.error(error);
     return;
   }
@@ -945,12 +950,13 @@ async function validateWithdraw() {
 }
 
 async function closeChannel() {
+	if(!isWalletConnected()) return;
   const channelId = document.querySelector("#chlist_3").value;
   let estimatedGas;
   try {
     estimatedGas = await spc.methods.closeChannel(channelId).estimateGas({ from: activeAccount, gasPrice:20000000000 });
   } catch(error) {
-    addAlert("danger", "Channel withdrawal failed!"," Please refer to console logs..");
+    addAlert("danger", "Channel withdrawal failed!","Please refer to console logs..");
     console.error(error);
     return;
   }

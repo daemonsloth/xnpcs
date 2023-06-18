@@ -1,0 +1,19 @@
+{
+  "name": "relaynode",
+  "version": "1.0.0",
+  "description": "",
+  "main": "relay.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "nodemon relay.js"
+  },
+  "author": "Sid",
+  "license": "ISC",
+  "dependencies": {
+    "bignumber.js": "^9.0.0",
+    "ethereumjs-util": "^7.1.4",
+    "rlp": "^3.0.0",
+    "solidity-rlp": "^2.0.1",
+    "web3": "1.7.3"
+  }
+}

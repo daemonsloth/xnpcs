@@ -78,15 +78,17 @@
           <h2>Manage peer-to-peer connections</h2>
           <div>
             <h4>Register a username</h4>
-            <div class="input-group mb-3">
-              <input id="uname" type="text" class="form-control" placeholder="Enter a new username">
-              <button class="btn btn-outline-secondary" type="button" style="margin:0px; border-width: 1px 0px 1px 1px;" onclick="genUsername()">
-                <i class="bi bi-arrow-clockwise"></i>
-              </button>
-              <button class="btn btn-outline-secondary" type="button" style="margin:0px" onclick="registerUser(document.querySelector('#uname').value)">
-                Register Username
-              </button>
-            </div>
+            <form onsubmit="return false">
+              <div class="input-group mb-3">
+                <input id="uname" type="text" class="form-control" placeholder="Enter a new username" required>
+                <button class="btn btn-outline-secondary" type="button" style="margin:0px; border-width: 1px 0px 1px 1px;" onclick="genUsername()">
+                  <i class="bi bi-arrow-clockwise"></i>
+                </button>
+                <button class="btn btn-outline-secondary" type="submit" style="margin:0px" onclick="registerUser(document.querySelector('#uname').value)">
+                  Register Username
+                </button>
+              </div>
+            </form>
             
             <h4>Connect with a peer</h4>
             <div class="input-group mb-3">

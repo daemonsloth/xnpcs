@@ -56,7 +56,7 @@ function createElementFromHTML(htmlString) {
 
 function addAlert(alertType, primaryMessage, secondayMesssage) {
   const elementTag = `<div class="alert alert-${alertType} alert-dismissible fade show animate__animated animate__fadeInDown" role="alert">
-                        <strong>${primaryMessage}</strong> ${secondayMesssage}
+                        <strong>${primaryMessage}</strong> &nbsp;${secondayMesssage}
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                       </div>`;
   const alertElement = createElementFromHTML(elementTag);
