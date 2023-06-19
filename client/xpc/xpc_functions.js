@@ -374,41 +374,6 @@ function isWalletConnected() {
   } return true;
 }
 
-function addChannelToLocalStorage(myAddr, channelId, signer_keypair, new_keypair, me) { // adds new channelId for given address (for xpc)
-  const mySigner = signer_keypair.address;
-  const mySignerKey = signer_keypair.privateKey;
-  const myOtherAddress = new_keypair.address;
-  const myOtherAddressKey = new_keypair.privateKey;
-  myAddr = myAddr.toLowerCase() + "xpc"; // To differentiate from SPC channels
-  const newObj = {
-    id: channelId,
-    nonce: 0,
-    a1_bal: '0',
-    a2_bal: '0',
-    b1_bal: '0',
-    b2_bal: '0',
-    mySigner: mySigner,
-    mySignerKey: mySignerKey,
-    myOtherAddressKey: myOtherAddressKey
-  };
-  if(me == "a1") {
-    newObj.a1 = activeAccount;
-    newObj.a2 = myOtherAddress;
-    newObj.me = me;
-  } else if(me == "b2") {
-    newObj.b1 = myOtherAddress;
-    newObj.b2 = activeAccount;
-    newObj.me = me;
-  }
-  if(localStorage[myAddr]) { // cross-chain channels already exists for this address
-    const channelMap = JSON.parse(localStorage[myAddr]);
-    channelMap[channelId] = newObj;
-    localStorage.setItem(myAddr, JSON.stringify(channelMap));
-  } else { // first channel being added
-    const newMap = { [channelId] : newObj };
-    localStorage.setItem(myAddr, JSON.stringify(newMap));
-  }
-}
 
 function sendToPeer(friend, message) {
   connections[friend].conn.dc.send(JSON.stringify(message));
@@ -440,17 +405,6 @@ async function requestInitiation(friend) {
   addAlert("info", `Initiation requested to ${friend}`, "Please wait for response...");
 }
 
-
-function updateLocalBalance(address, channelId, a1_bal, a2_bal, b1_bal, b2_bal, nonce) {
-  address = address.toLowerCase() + "xpc";
-  const channelMap = JSON.parse(localStorage[address.toLowerCase()]);
-  channelMap[channelId].a1_bal = a1_bal;
-  channelMap[channelId].a2_bal = a2_bal;
-  channelMap[channelId].b1_bal = b1_bal;
-  channelMap[channelId].b2_bal = b2_bal;
-  channelMap[channelId].nonce = nonce;
-  localStorage.setItem(address.toLowerCase(), JSON.stringify(channelMap));
-}
 
 function getMyCurrency() {
   currentPort = currentPort.slice(-4);
@@ -527,7 +481,7 @@ async function refreshChannels() {
 
       if(getLocalStorageKeyValue(activeAccount, channelId, "me") == "a1") {
         partnerThere = offChainChannelData.b2;
-        myThere = offChainChannelData.a1;
+        myThere = offChainChannelData.a2;
         partnerHere = offChainChannelData.b1;
       } else {
         partnerThere = offChainChannelData.a1;
@@ -625,31 +579,7 @@ async function refreshChannels() {
   }
 }
 
-function getLocalStorage() {
-  if(activeAccount == NULL_ACC) return false;
-  if(localStorage.length == 0) return false;
-  const channelMap = JSON.parse(localStorage[activeAccount + "xpc"]);
-  return channelMap;
-}
 
-// to interact with specific key-value pair of a particular channel
-function setLocalStorageKeyValue(account, channelId, key, value) {
-  account = account + "xpc";
-  const channelMap = JSON.parse(localStorage[account]);
-  channelMap[channelId][key] = value;
-  localStorage.setItem(account, JSON.stringify(channelMap));
-}
-
-function getLocalStorageKeyValue(account, channelId, key) {
-  account = account + "xpc";
-  const channelMap = JSON.parse(localStorage[account]);
-  const value = channelMap[channelId][key];
-  return value;
-}
-
-function resetLocalStateNonce(channelId) {
-  setLocalStorageKeyValue(activeAccount, channelId, "nonce", 0);
-}
 
 async function fundChannel() {
   if(!isWalletConnected()) return;
@@ -658,17 +588,12 @@ async function fundChannel() {
   let fundValue = document.querySelector("#fundInput").value;
   fundValue = Web3.utils.toWei(fundValue, 'ether');
   //console.log(fundValue);
-  const mySigner = getLocalStorageKeyValue(activeAccount, channelId, "mySigner");
+  // const mySigner = getLocalStorageKeyValue(activeAccount, channelId, "mySigner");
 
   addAlert("info", "Please wait","Channel funding is in progress..");
   let estimatedGas;
-  try {
-    estimatedGas = await spc.methods.fundChannel(channelId, mySigner).estimateGas({ from: activeAccount, gasPrice:20000000000, value: fundValue });
-  } catch(error) {
-    addAlert("danger", "Channel funding failed!","Please refer to console logs..");
-    console.error(error);
-    return;
-  }
+  estimatedGas = await xpc.methods.fundChannel(channelId).estimateGas({ from: activeAccount, gasPrice:20000000000, value: fundValue });
+  
   //console.log(estimatedGas);
   // estimatedGas = Math.floor(1.5 * estimatedGas);
   const txnOptions = {
@@ -677,7 +602,7 @@ async function fundChannel() {
     gasPrice: 20000000000,
     value: fundValue
   };
-  spc.methods.fundChannel(channelId, mySigner).send(txnOptions)
+  xpc.methods.fundChannel(channelId).send(txnOptions)
   .on('confirmation', (confirmationNumber, receipt) => {
     addAlert("success", "Channel funded!","Look at the status of your channel");
   })
@@ -688,13 +613,7 @@ async function fundChannel() {
   });
 }
 
-function deleteChannelFromLocal(channelId) {
-  const channelMap = JSON.parse(localStorage[activeAccount]);
-  console.log(channelMap);
-  delete channelMap[channelId];
-  console.log(channelMap);
-  localStorage.setItem(activeAccount, JSON.stringify(channelMap));
-}
+
 
 async function generateProof() {
   if(!isWalletConnected()) return;
