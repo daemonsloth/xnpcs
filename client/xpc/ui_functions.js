@@ -21,7 +21,7 @@ window.ethereum.on('accountsChanged', function (accounts) {
   if(accounts[0]) {
     activeAccount = accounts[0].toLowerCase();
     updateUIforAccountStatus();
-    if(localStorage[activeAccount]) refreshChannels();
+    if(localStorage[activeAccount + "xpc"]) refreshChannels();
   } else {
     updateUIforAccountDisconnected();
   }

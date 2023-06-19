@@ -1,27 +1,28 @@
 const NULL_ACC = "No Wallet Connected";
 let activeAccount = NULL_ACC;
-const SPC_CONTRACT_ADDRESS = "0xecc8c7e8AA507bE113f5cC2243ed4A922c5Ee841";
-const SPC_CONTRACT_ABI = [
+let XPC_CONTRACT_ADDRESS = "0x92C5783aC99b73F4619db59442304426ade4cfDf"; // by default connects to ganache one
+let currentPort = window.location.host;
+currentPort = currentPort.slice(-4);
+if(currentPort == "8080") {
+  XPC_CONTRACT_ADDRESS = "0xeE169dBF6Ed74FF28Fc517C9C90d8b3E534c420C"; // ganache one
+} else if(currentPort == "8181") {
+  XPC_CONTRACT_ADDRESS = "0x1E365040c43a8Ff8f647C393Fb56F2934B31F543"; // ganache two
+}
+const XPC_CONTRACT_ABI = [
 	{
-		"inputs": [],
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "ethRelayAddress",
+				"type": "address"
+			}
+		],
 		"stateMutability": "nonpayable",
 		"type": "constructor"
 	},
 	{
 		"anonymous": false,
 		"inputs": [
-			{
-				"indexed": false,
-				"internalType": "address",
-				"name": "a",
-				"type": "address"
-			},
-			{
-				"indexed": false,
-				"internalType": "address",
-				"name": "b",
-				"type": "address"
-			},
 			{
 				"indexed": false,
 				"internalType": "uint256",
@@ -33,14 +34,8 @@ const SPC_CONTRACT_ABI = [
 		"type": "event"
 	},
 	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			}
-		],
-		"name": "closeChannel",
+		"inputs": [],
+		"name": "deleteAllChannels",
 		"outputs": [],
 		"stateMutability": "nonpayable",
 		"type": "function"
@@ -51,11 +46,6 @@ const SPC_CONTRACT_ABI = [
 				"internalType": "uint256",
 				"name": "channelId",
 				"type": "uint256"
-			},
-			{
-				"internalType": "address",
-				"name": "signer",
-				"type": "address"
 			}
 		],
 		"name": "fundChannel",
@@ -67,123 +57,22 @@ const SPC_CONTRACT_ABI = [
 		"inputs": [
 			{
 				"internalType": "address",
-				"name": "b",
-				"type": "address"
-			}
-		],
-		"name": "initiateChannel",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "nonpayable",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_a",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_b",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "nonce",
-				"type": "uint256"
-			},
-			{
-				"internalType": "bytes",
-				"name": "signature",
-				"type": "bytes"
-			}
-		],
-		"name": "initiateChannelWithdraw",
-		"outputs": [],
-		"stateMutability": "nonpayable",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_a",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_b",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "nonce",
-				"type": "uint256"
-			},
-			{
-				"internalType": "bytes",
-				"name": "signature",
-				"type": "bytes"
-			}
-		],
-		"name": "updateWithdraw",
-		"outputs": [],
-		"stateMutability": "nonpayable",
-		"type": "function"
-	},
-	{
-		"anonymous": false,
-		"inputs": [
-			{
-				"indexed": false,
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			}
-		],
-		"name": "withdrawal",
-		"type": "event"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"name": "channels",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "id",
-				"type": "uint256"
-			},
-			{
-				"internalType": "address",
-				"name": "a",
+				"name": "a1",
 				"type": "address"
 			},
 			{
 				"internalType": "address",
-				"name": "b",
+				"name": "a2",
+				"type": "address"
+			},
+			{
+				"internalType": "address",
+				"name": "b1",
+				"type": "address"
+			},
+			{
+				"internalType": "address",
+				"name": "b2",
 				"type": "address"
 			},
 			{
@@ -198,36 +87,19 @@ const SPC_CONTRACT_ABI = [
 			},
 			{
 				"internalType": "uint256",
-				"name": "lastNonce",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "established",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "fundingBlockNumber",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "withdrawalBlockNumber",
-				"type": "uint256"
-			},
-			{
-				"internalType": "address",
-				"name": "lastWithdrawer",
-				"type": "address"
-			},
-			{
-				"internalType": "uint256",
-				"name": "isClosed",
+				"name": "requestedChannelId",
 				"type": "uint256"
 			}
 		],
-		"stateMutability": "view",
+		"name": "initiateChannel",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "nonpayable",
 		"type": "function"
 	},
 	{
@@ -255,8 +127,40 @@ const SPC_CONTRACT_ABI = [
 		"type": "function"
 	},
 	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "channelId",
+				"type": "uint256"
+			}
+		],
+		"name": "getChannelState",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
 		"inputs": [],
-		"name": "proofVerifier",
+		"name": "relayVerifier",
+		"outputs": [
+			{
+				"internalType": "contract EthrelayInterface",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "signVerifier",
 		"outputs": [
 			{
 				"internalType": "contract signVerification",
@@ -283,158 +187,158 @@ const SPC_CONTRACT_ABI = [
 ];
 const SIGVERI_CONTRACT_ADDRESS = "0x330E6c29060ECFa369370D7153865BbFb8e33564";
 const SIGVERI_CONTRACT_ABI = [
-	{
-		"inputs": [
-			{
-				"internalType": "bytes32",
-				"name": "_messageHash",
-				"type": "bytes32"
-			}
-		],
-		"name": "getEthSignedMessageHash",
-		"outputs": [
-			{
-				"internalType": "bytes32",
-				"name": "",
-				"type": "bytes32"
-			}
-		],
-		"stateMutability": "pure",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_a",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_b",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "_nonce",
-				"type": "uint256"
-			}
-		],
-		"name": "getMessageHash",
-		"outputs": [
-			{
-				"internalType": "bytes32",
-				"name": "",
-				"type": "bytes32"
-			}
-		],
-		"stateMutability": "pure",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "bytes32",
-				"name": "_ethSignedMessageHash",
-				"type": "bytes32"
-			},
-			{
-				"internalType": "bytes",
-				"name": "_signature",
-				"type": "bytes"
-			}
-		],
-		"name": "recoverSigner",
-		"outputs": [
-			{
-				"internalType": "address",
-				"name": "",
-				"type": "address"
-			}
-		],
-		"stateMutability": "pure",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "bytes",
-				"name": "sig",
-				"type": "bytes"
-			}
-		],
-		"name": "splitSignature",
-		"outputs": [
-			{
-				"internalType": "bytes32",
-				"name": "r",
-				"type": "bytes32"
-			},
-			{
-				"internalType": "bytes32",
-				"name": "s",
-				"type": "bytes32"
-			},
-			{
-				"internalType": "uint8",
-				"name": "v",
-				"type": "uint8"
-			}
-		],
-		"stateMutability": "pure",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "address",
-				"name": "_signer",
-				"type": "address"
-			},
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_a",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_b",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "_nonce",
-				"type": "uint256"
-			},
-			{
-				"internalType": "bytes",
-				"name": "signature",
-				"type": "bytes"
-			}
-		],
-		"name": "verify",
-		"outputs": [
-			{
-				"internalType": "bool",
-				"name": "",
-				"type": "bool"
-			}
-		],
-		"stateMutability": "pure",
-		"type": "function"
-	}
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "_messageHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "getEthSignedMessageHash",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "channelId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "bal_a",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "bal_b",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "_nonce",
+        "type": "uint256"
+      }
+    ],
+    "name": "getMessageHash",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "_ethSignedMessageHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes",
+        "name": "_signature",
+        "type": "bytes"
+      }
+    ],
+    "name": "recoverSigner",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes",
+        "name": "sig",
+        "type": "bytes"
+      }
+    ],
+    "name": "splitSignature",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "r",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "s",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint8",
+        "name": "v",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_signer",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "channelId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "bal_a",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "bal_b",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "_nonce",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes",
+        "name": "signature",
+        "type": "bytes"
+      }
+    ],
+    "name": "verify",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  }
 ];
-let spc, sigveri;
+let xpc, sigveri;
 
 function connectWallet() {
   ethereum.enable()
@@ -449,7 +353,7 @@ function connectWallet() {
       connectButton.disabled = true;
       updateUIforAccountStatus();
       getContracts();
-      if(localStorage[activeAccount]) refreshChannels();
+      if(localStorage[activeAccount + "xpc"]) refreshChannels();
     } else return false;
   })
   .then(() => true)
@@ -459,7 +363,7 @@ function connectWallet() {
 }
 
 function getContracts() {
-  spc = new web3.eth.Contract(SPC_CONTRACT_ABI, SPC_CONTRACT_ADDRESS);
+  xpc = new web3.eth.Contract(XPC_CONTRACT_ABI, XPC_CONTRACT_ADDRESS);
   sigveri = new web3.eth.Contract(SIGVERI_CONTRACT_ABI, SIGVERI_CONTRACT_ADDRESS);
 }
 
@@ -470,19 +374,33 @@ function isWalletConnected() {
   } return true;
 }
 
-function addChannelToLocalStorage(myAddr, channelId, keypair) { // adds new channelId for given address
-  const mySigner = keypair.address;
-  const mySignerKey = keypair.privateKey;
-  myAddr = myAddr.toLowerCase();
+function addChannelToLocalStorage(myAddr, channelId, signer_keypair, new_keypair, me) { // adds new channelId for given address (for xpc)
+  const mySigner = signer_keypair.address;
+  const mySignerKey = signer_keypair.privateKey;
+  const myOtherAddress = new_keypair.address;
+  const myOtherAddressKey = new_keypair.privateKey;
+  myAddr = myAddr.toLowerCase() + "xpc"; // To differentiate from SPC channels
   const newObj = {
     id: channelId,
     nonce: 0,
-    myBal: '0',
-    partnerBal: '0',
+    a1_bal: '0',
+    a2_bal: '0',
+    b1_bal: '0',
+    b2_bal: '0',
     mySigner: mySigner,
-    mySignerKey: mySignerKey
+    mySignerKey: mySignerKey,
+    myOtherAddressKey: myOtherAddressKey
   };
-  if(localStorage[myAddr]) { // channels already exists for this address
+  if(me == "a1") {
+    newObj.a1 = activeAccount;
+    newObj.a2 = myOtherAddress;
+    newObj.me = me;
+  } else if(me == "b2") {
+    newObj.b1 = myOtherAddress;
+    newObj.b2 = activeAccount;
+    newObj.me = me;
+  }
+  if(localStorage[myAddr]) { // cross-chain channels already exists for this address
     const channelMap = JSON.parse(localStorage[myAddr]);
     channelMap[channelId] = newObj;
     localStorage.setItem(myAddr, JSON.stringify(channelMap));
@@ -496,69 +414,60 @@ function sendToPeer(friend, message) {
   connections[friend].conn.dc.send(JSON.stringify(message));
 }
 
-async function initiateChannel() {
+async function requestInitiation(friend) {
   if(!isWalletConnected()) return;
-  const myAddr = ethereum._state.accounts[0];
-  const friendAddr = document.querySelector("#friendAddr").value;
-  if(!web3.utils.isAddress(friendAddr)) {
-    alert("Enter a valid address");
+  const nextAvailableChannelId = await xpc.methods.totalChannels().call();
+  console.log(friend);
+  console.log(nextAvailableChannelId);
+  if(friend == "No Peers Connected") {
+    addAlert("danger", "No Peer Found!", "Connect with a peer first");
     return;
   }
-  if(friendAddr.toLowerCase() == activeAccount) {
-    alert("Both address are same");
-    return;
-  }
-  addAlert("info", "Please wait,","Channel creation is in progress...");
-  
-  //const contract = new web3.eth.Contract(SPC_CONTRACT_ABI, SPC_CONTRACT_ADDRESS);
-
-  const keypair = web3.eth.accounts.create(); // newly generated for signing offchain transactions
-  const mySigner = keypair.address;
-  
-  const estimatedGas = await spc.methods.initiateChannel(friendAddr).estimateGas({ from: myAddr });
-  const txnOptions = {
-    from: myAddr,
-    gasLimit: estimatedGas,
-    gasPrice: 20000000000
+  const signer_keypair = web3.eth.accounts.create(); // for signing offchain balance proof
+  const new_keypair = web3.eth.accounts.create(); // for owning an address on other chain
+  addChannelToLocalStorage(activeAccount, nextAvailableChannelId, signer_keypair, new_keypair, "a1");
+  const newObj = {
+    id: nextAvailableChannelId,
+    mySigner: signer_keypair.address,
+    a1: activeAccount, 
+    a2: new_keypair.address,
   };
-  spc.methods.initiateChannel(friendAddr).send(txnOptions)
-  .on('confirmation', (confirmationNumber, receipt) => {
-
-    const channelId = receipt.events.channelInitiation.returnValues.channelId;
-    addAlert("success", `ChannelID: ${channelId} created!`,`You and your partner should now fund this channel.`);
-
-    addChannelToLocalStorage(activeAccount, channelId, keypair);
-
-    // NEED UPDATE : Add logic to send this channel details to partner via network
-    // addChannelToLocalStorage(friendAddr, channelId, keypair);
-    
-    const friend = document.querySelector("#peerlist_1").value;
-    const message = {
-      type: "initChannel",
-      data: {
-        id: channelId,
-        nonce: 0,
-        myBal: '0',
-        partnerBal: '0',
-        mySigner: mySigner
-      }
-    };
-    sendToPeer(friend, message);
-  })
-  .on('error', function(error, receipt) {
-    addAlert("danger", "Channel creation failed!","Please refer to console logs..");
-    console.error(error);
-    console.log(receipt);
-  });
+  const message = {
+    type: "wantToInit",
+    data: newObj
+  };
+  sendToPeer(friend, message);
+  addAlert("info", `Initiation requested to ${friend}`, "Please wait for response...");
 }
 
-function updateLocalBalance(address, channelId, myBal, partnerBal, nonce, partnerSignature) {
+
+function updateLocalBalance(address, channelId, a1_bal, a2_bal, b1_bal, b2_bal, nonce) {
+  address = address.toLowerCase() + "xpc";
   const channelMap = JSON.parse(localStorage[address.toLowerCase()]);
-  channelMap[channelId].myBal = myBal;
-  channelMap[channelId].partnerBal = partnerBal;
+  channelMap[channelId].a1_bal = a1_bal;
+  channelMap[channelId].a2_bal = a2_bal;
+  channelMap[channelId].b1_bal = b1_bal;
+  channelMap[channelId].b2_bal = b2_bal;
   channelMap[channelId].nonce = nonce;
-  if(partnerSignature) channelMap[channelId].partnerSignature = partnerSignature;
   localStorage.setItem(address.toLowerCase(), JSON.stringify(channelMap));
+}
+
+function getMyCurrency() {
+  currentPort = currentPort.slice(-4);
+  if(currentPort == "8080") {
+    return "ETH";
+  } else if(currentPort == "8181") {
+    return "CTH";
+  }
+}
+
+function getTheirCurrency() {
+  currentPort = currentPort.slice(-4);
+  if(currentPort == "8080") {
+    return "CTH";
+  } else if(currentPort == "8181") {
+    return "ETH";
+  }
 }
 
 async function refreshChannels() {
@@ -566,11 +475,11 @@ async function refreshChannels() {
   table.innerHTML = "";
   let rowIndex = 0;
   if(!isWalletConnected()) return;
-  if(!localStorage[activeAccount]) {
+  if(!localStorage[activeAccount+"xpc"]) {
     addAlert("warning", "No channels found!", "Wait or try to create a new channel");
     return;
   }
-  const channelMap = JSON.parse(localStorage[activeAccount]);
+  const channelMap = JSON.parse(localStorage[activeAccount+"xpc"]);
   if(channelMap.length == 0) {
     alert("No channels have been added.")
     return;
@@ -589,13 +498,13 @@ async function refreshChannels() {
 
   for(const channelId in channelMap) { // 'channel' has locally (offchain) known state of itself
     if(channelMap.hasOwnProperty(channelId)) {
-			const onChainChannelData = await spc.methods.channels(channelId).call(); // on chain channel data fetched from the smart contract's storage
-      if(onChainChannelData.isClosed == 1) {
+      const onChainChannelState = await xpc.methods.getChannelState(channelId).call(); // on chain channel data fetched from the smart contract's storage
+      if(onChainChannelState.isClosed == 6) {
         toDelete.push(channelId);
         continue;
       }
 
-      const channel = channelMap[channelId];
+      const offChainChannelData = channelMap[channelId];
       
       const option1 = document.createElement("option"); // updating selection lists
       option1.text = channelId;
@@ -609,26 +518,57 @@ async function refreshChannels() {
       option3.text = channelId;
       chList_3.add(option3);
       
-      let myAddr = activeAccount, partnerAddr;
-      
-      if(onChainChannelData.a.toLowerCase() == myAddr)partnerAddr = onChainChannelData.b;
-      else partnerAddr = onChainChannelData.a;
-      
-      let myBal, partnerBal;
-      if(onChainChannelData.lastNonce >= channel.nonce) {
-        myBal = await spc.methods.getBalance(channelId, myAddr).call();
-        partnerBal = await spc.methods.getBalance(channelId, partnerAddr).call();
-        // Update this state in localStorage
-        updateLocalBalance(activeAccount, channelId, myBal, partnerBal, onChainChannelData.lastNonce);
+      let myAddr = activeAccount;
+      let partnerThere, myThere, partnerHere;
+
+      // const offChainChannelData = getLocalStorage()[activeAccount]
+
+      const {a1, a2, b1, b2} = offChainChannelData;
+
+      if(getLocalStorageKeyValue(activeAccount, channelId, "me") == "a1") {
+        partnerThere = offChainChannelData.b2;
+        myThere = offChainChannelData.a1;
+        partnerHere = offChainChannelData.b1;
       } else {
-        myBal = channel.myBal;
-        partnerBal = channel.partnerBal;
+        partnerThere = offChainChannelData.a1;
+        partnerHere = offChainChannelData.a2;
+        myThere = offChainChannelData.b1;
+      }
+      let myBalHere, myBalThere, partnerBalHere, partnerBalThere;
+      let a1_bal, a2_bal, b1_bal, b2_bal;
+      if(offChainChannelData.nonce == 0) {
+        myBalHere = await xpc.methods.getBalance(channelId, myAddr).call();
+        myBalThere = await xpc.methods.getBalance(channelId, myThere).call();
+        partnerBalHere = await xpc.methods.getBalance(channelId, partnerHere).call();
+        partnerBalThere = await xpc.methods.getBalance(channelId, partnerThere).call();
+        a1_bal = await xpc.methods.getBalance(channelId, a1).call();
+        a2_bal = await xpc.methods.getBalance(channelId, a2).call();
+        b1_bal = await xpc.methods.getBalance(channelId, b1).call();
+        b2_bal = await xpc.methods.getBalance(channelId, b2).call();
+        
+        // Update this state in localStorage
+        updateLocalBalance(activeAccount, channelId, a1_bal, a2_bal, b1_bal, b2_bal, 0);
+      } else {
+        if(offChainChannelData.me == "a1") {
+          myBalHere = offChainChannelData.a1_bal;
+          myBalThere = offChainChannelData.a2_bal;
+          partnerBalHere = offChainChannelData.b1_bal;
+          partnerBalThere = offChainChannelData.b2_bal;
+        } else {
+          myBalHere = offChainChannelData.b2_bal;
+          myBalThere = offChainChannelData.b1_bal;
+          partnerBalHere = offChainChannelData.a2_bal;
+          partnerBalThere = offChainChannelData.a1_bal;
+        }
       }
       
 
       // Formatting balance to print in table
-      myBal = parseFloat(Web3.utils.fromWei(myBal, 'ether')).toFixed(6) + " ETH";
-      partnerBal = parseFloat(Web3.utils.fromWei(partnerBal, 'ether')).toFixed(6) + " ETH";
+      myBalHere = parseFloat(Web3.utils.fromWei(myBalHere, 'ether')).toFixed(6) + " " + getMyCurrency();
+      partnerBalHere = parseFloat(Web3.utils.fromWei(partnerBalHere, 'ether')).toFixed(6) + " " + getMyCurrency();
+
+      myBalThere = parseFloat(Web3.utils.fromWei(myBalThere, 'ether')).toFixed(6) + " " + getTheirCurrency();
+      partnerBalThere = parseFloat(Web3.utils.fromWei(partnerBalThere, 'ether')).toFixed(6) + " " + getTheirCurrency();
       // console.log(channelId, partnerAddr, myBal, partnerBal);
       const row = table.insertRow(rowIndex);
       row.classList.add("animate__animated");
@@ -637,10 +577,14 @@ async function refreshChannels() {
       const cell2 = row.insertCell(1);
       const cell3 = row.insertCell(2);
       const cell4 = row.insertCell(3);
+      const cell5 = row.insertCell(4);
+      const cell6 = row.insertCell(5);
       cell1.innerHTML = channelId.toString();
-      cell2.innerHTML = partnerAddr;
-      cell3.innerHTML = myBal;
-      cell4.innerHTML = partnerBal;
+      cell2.innerHTML = partnerThere;
+      cell3.innerHTML = myBalHere;
+      cell4.innerHTML = partnerBalHere;
+      cell5.innerHTML = myBalThere;
+      cell6.innerHTML = partnerBalThere;
       rowIndex++;
     }
   }
@@ -682,20 +626,22 @@ async function refreshChannels() {
 }
 
 function getLocalStorage() {
-	if(activeAccount == NULL_ACC) return false;
-	if(!localStorage[activeAccount]) return false;
-	const channelMap = JSON.parse(localStorage[activeAccount]);
-	return channelMap;
+  if(activeAccount == NULL_ACC) return false;
+  if(localStorage.length == 0) return false;
+  const channelMap = JSON.parse(localStorage[activeAccount + "xpc"]);
+  return channelMap;
 }
 
 // to interact with specific key-value pair of a particular channel
 function setLocalStorageKeyValue(account, channelId, key, value) {
+  account = account + "xpc";
   const channelMap = JSON.parse(localStorage[account]);
   channelMap[channelId][key] = value;
   localStorage.setItem(account, JSON.stringify(channelMap));
 }
 
 function getLocalStorageKeyValue(account, channelId, key) {
+  account = account + "xpc";
   const channelMap = JSON.parse(localStorage[account]);
   const value = channelMap[channelId][key];
   return value;
@@ -740,7 +686,6 @@ async function fundChannel() {
     console.error(error);
     console.log(receipt);
   });
-  
 }
 
 function deleteChannelFromLocal(channelId) {

@@ -63,7 +63,7 @@ async function connectPeer(friend) {
   conn.dc.onmessage = e => handlePeerMessage(e.data, conn);
   conn.dc.onopen = e => connectionOpenHandler(friend);
   conn.onicecandidate = e => {
-    console.log(JSON.stringify(conn.localDescription))
+    // console.log(JSON.stringify(conn.localDescription))
     connections[friend].offer_sdp = JSON.stringify(conn.localDescription);
   };
   await conn.createOffer().then(offer => conn.setLocalDescription(offer));
@@ -79,7 +79,7 @@ async function connectPeer(friend) {
 }
 
 server.onmessage = (msg) => {
-  console.log("got message", msg.data);
+  // console.log("got message", msg.data);
   const data = JSON.parse(msg.data);
   const type = data.type;
   if(type == "login") handleLogin(data.success);
@@ -126,11 +126,11 @@ async function handleOffer(offer, friend) {
   conn.me = username;
   conn.friend = friend;
   offer = JSON.parse(offer);
-  console.log(offer.sdp);
-  console.log(offer.type);
+  // console.log(offer.sdp);
+  // console.log(offer.type);
   connections[friend] = {};
   conn.onicecandidate = e => {
-    console.log(JSON.stringify(conn.localDescription))
+    // console.log(JSON.stringify(conn.localDescription))
     connections[friend].answer_sdp = JSON.stringify(conn.localDescription);
   };
   conn.ondatachannel = e => {
@@ -161,39 +161,110 @@ function handlePeerMessage(message, conn) {
   console.log("message received:");
   console.log(message);
   const type = message.type;
-  if(type == "initChannel") handlePeerInitChannel(message.data, conn);
-  else if(type == "acceptChannel") handlePeerAcceptChannel(message.data);
+  if(type == "wantToInit") handlePeerWantToInit(message.data, conn);
+  else if(type == "acceptChannel") handlePeerAcceptChannel(message.data, conn);
+  else if(type == "channelEstablished") handlePeerChannelEstablished(message.data, conn);
   else if(type == "sendTxn") handlePeerSendTxn(message.data, conn);
   else if(type == "acceptTxn") handlePeerAcceptTxn(message.data);
 }
 
-function handlePeerInitChannel(data, conn) {
-  const keypair = web3.eth.accounts.create(); // newly generated for signing offchain transactions
-  const mySigner = keypair.address;
+async function handlePeerWantToInit(data, conn) {
+  const signer_keypair = web3.eth.accounts.create(); // newly generated for signing offchain transactions
+  const new_keypair = web3.eth.accounts.create();
 
   const channelId = data.id;
-  addChannelToLocalStorage(activeAccount, channelId, keypair);
+  addChannelToLocalStorage(activeAccount, channelId, signer_keypair, new_keypair, "b2");
 
-  const partnerSinger = data.mySigner;
-  setLocalStorageKeyValue(activeAccount, channelId, "partnerSinger", partnerSinger);
+  setLocalStorageKeyValue(activeAccount, channelId, "partnerSinger", data.mySigner);
+  setLocalStorageKeyValue(activeAccount, channelId, "a1", data.a1);
+  setLocalStorageKeyValue(activeAccount, channelId, "a2", data.a2);
 
-  addAlert("info",`ChannelID: ${channelId} initiated from `+conn.friend+".", `You can proceed to fund the channel.`);
+  const cdata = getLocalStorage()[channelId]; // channel data locally stored
 
-  const message = {
-    type: "acceptChannel",
-    data: {
-      id: channelId,
-      mySigner: mySigner
-    }
-  };
-  sendToPeer(conn.friend, message);
+  const a1 = cdata.a1;
+  const a2 = cdata.a2;
+  const b1 = cdata.b1;
+  const b2 = cdata.b2;
+  const a_signer = data.mySigner;
+  const b_signer = signer_keypair.address;
+
+  const estimatedGas = await xpc.methods.initiateChannel(a1, a2, b1, b2, a_signer, b_signer, channelId).estimateGas({ from: activeAccount });
+
+  addAlert("info",`Channel ID: ${channelId} initiation request from ${conn.friend}.`, `Accept the initiation..`);
+  
+  // add logic to actually initiate the channel on smart contract
+  xpc.methods.initiateChannel(a1, a2, b1, b2, a_signer, b_signer, channelId).send({
+    from: activeAccount,
+    gasLimit: estimatedGas,
+    gasPrice: 20000000000
+  })
+  .on('confirmation', (confirmationNumber, receipt) => {
+    const message = {
+      type: "acceptChannel",
+      data: {
+        id: channelId,
+        a1: cdata.a1,
+        a2: cdata.a2,
+        b1: cdata.b1,
+        b2: cdata.b2,
+        mySigner: signer_keypair.address
+      }
+    };
+    addAlert("info",`Channel ID: ${channelId} initiation successful on your end`, `Wait for partner's confirmation..`);
+    sendToPeer(conn.friend, message);
+  })
+  .on('error', function(error, receipt) {
+    addAlert("danger", "Channel creation failed!","Please refer to console logs..");
+    console.error(error);
+    console.log(receipt);
+  });
+
   // conn.dc.send(JSON.stringify(message));
 }
 
-function handlePeerAcceptChannel(data, conn) {
+async function handlePeerAcceptChannel(data, conn) {
   const channelId = data.id;
-  const partnerSigner = data.mySigner;
-  setLocalStorageKeyValue(activeAccount, channelId, "partnerSigner", partnerSigner);
+  const a1 = data.a1;
+  const a2 = data.a2;
+  const b1 = data.b1;
+  const b2 = data.b2;
+  const a_signer = getLocalStorageKeyValue(activeAccount, channelId, "mySigner");
+  const b_signer = data.mySigner;
+  setLocalStorageKeyValue(activeAccount, channelId, "b1", b1);
+  setLocalStorageKeyValue(activeAccount, channelId, "b2", b2);
+  setLocalStorageKeyValue(activeAccount, channelId, "partnerSigner", data.mySigner);
+
+  const estimatedGas = await xpc.methods.initiateChannel(a1, a2, b1, b2, a_signer, b_signer, channelId).estimateGas({ from: activeAccount });
+
+  addAlert("info", `Channel ID: ${channelId} accepted by partner`, "Initiate on your end and acknowledge...");
+
+  // add logic to actually initiate the channel on smart contract
+  xpc.methods.initiateChannel(a1, a2, b1, b2, a_signer, b_signer, channelId).send({
+    from: activeAccount,
+    gasLimit: estimatedGas,
+    gasPrice: 20000000000
+  })
+  .on('confirmation', (confirmationNumber, receipt) => {
+    addAlert("success", `Channel ID: ${channelId} established`, "You can now fund this channel");
+    const message = {
+      type: "channelEstablished",
+      data: {
+        id: channelId
+      }
+    };
+    sendToPeer(conn.friend, message);
+  })
+  .on('error', function(error, receipt) {
+    addAlert("danger", "Channel creation failed!","Please refer to console logs..");
+    console.error(error);
+    console.log(receipt);
+  });
+  
+  
+}
+
+function handlePeerChannelEstablished(data, conn) {
+  addAlert("success", `Channel ID: ${data.id} established`, "You can now fund this channel");
 }
 
 async function handlePeerSendTxn(data, conn) {
@@ -246,7 +317,9 @@ function handlePeerAcceptTxn(data) {
 // Only for development/testing purposes
 async function quickSetup() {
   let tempname, tempfriend;
-  if(window.location.host == "localhost:8181") {
+  let currentPort = window.location.host;
+  currentPort = currentPort.slice(-4);
+  if(currentPort == "8181") {
     tempname = "jack";
     tempfriend = "sid";
   } else {
@@ -256,7 +329,7 @@ async function quickSetup() {
   await new Promise(resolve => setTimeout(resolve, 1000));
   registerUser(tempname);
   await new Promise(resolve => setTimeout(resolve, 1000));
-  if(window.location.host == "localhost:8181") connectPeer(tempfriend);
+  if(currentPort == "8181") connectPeer(tempfriend);
 }
 
-// quickSetup();
+quickSetup();

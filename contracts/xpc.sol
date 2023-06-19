@@ -2,21 +2,31 @@
 pragma solidity >=0.8.0;
 
 import "./signVerification.sol";
-import "./ethrelay.sol";
+
+abstract contract EthrelayInterface {
+    function verifyTransaction(
+        uint feeInWei,
+        bytes memory rlpHeader,
+        uint8 noOfConfirmations,
+        bytes memory rlpEncodedTx,
+        bytes memory path,
+        bytes memory rlpEncodedNodes
+    ) virtual public payable returns (uint8);
+}
 
 contract xpc {
     uint public totalChannels;
 
     signVerification public signVerifier;
-    Ethrelay public relayVerifier;
+    EthrelayInterface public relayVerifier;
 
     uint FUNDING_TIME = 10;
     uint WITHDRAWAL_WAIT_TIME = 20;
 
-    constructor() {
+    constructor(address ethRelayAddress) {
         totalChannels = 0;
         signVerifier = new signVerification();
-        relayVerifier = new Ethrelay();
+        relayVerifier = EthrelayInterface(ethRelayAddress);
     }
 
     struct Channel {
@@ -33,11 +43,11 @@ contract xpc {
         uint lastNonce; // last known nonce used during withdrawal
         uint fundingBlockNumber;
         uint withdrawalBlockNumber;
-        uint channelState;
+        uint state;
         address lastWithdrawer;
         uint isClosed; // if set to, the channel is considered deleted (soft delete)
     }
-    /** channelState
+    /** state
     0 - channel does not exist
     1 - channel newly created
     2 - partially funded
@@ -47,34 +57,40 @@ contract xpc {
     6 - withdrawal confirmed, channel closed
     */
 
-    Channel[] public channels;
+    // Channel[] public channels;
+    mapping(uint => Channel) channels;
 
     event channelInitiation(uint channelId);
 
+    /**
+        Here public has to decide their own channelId,
+        As in cross-chain case, this contract cannot simply increment and assign and new channelID
+     */
     function initiateChannel(
         address a1,
         address a2,
         address b1,
-        address b2
+        address b2,
+        uint requestedChannelId
     ) public returns (uint) {
-        uint channelId = totalChannels;
+        uint channelId = requestedChannelId;
+        Channel storage newChannel = channels[channelId];
+        require(newChannel.state < 3 || newChannel.state == 6); // to make sure that requested channelID is not already in use
         require(msg.sender == a1 || msg.sender == b2);
-        Channel storage newChannel = channels.push();
         newChannel.id = channelId;
         newChannel.a1 = a1;
         newChannel.a2 = a2;
         newChannel.b1 = b1;
         newChannel.b2 = b2;
         newChannel.initiator = msg.sender;
-        if (msg.initiator == a1) {
+        if (msg.sender == a1) {
             newChannel.initiatorAlternate = a2;
         } else {
             newChannel.initiatorAlternate = b1;
         }
         newChannel.fundingBlockNumber = block.number;
-        totalChannels++;
         emit channelInitiation(channelId);
-        currChannel.channelState = 1;
+        newChannel.state = 1;
         return channelId;
     }
 
@@ -92,21 +108,22 @@ contract xpc {
         address b_signer
     ) public payable {
         Channel storage currChannel = channels[channelId];
-        require(currChannel.channelState == 1); // to make sure it is just created
+        require(currChannel.state == 1); // to make sure it is just created
         require(block.number <= currChannel.fundingBlockNumber + FUNDING_TIME); // it is within funding time
         require(msg.sender == currChannel.initiator); // the one who initiates only gets to fund this channel directly
         require(currChannel.balance[msg.sender] == 0); // to ensure it is not funded twice
-        require(signer != address(0));
+        require(a_signer != address(0));
+        require(b_signer != address(0));
         currChannel.a_signer = a_signer;
         currChannel.b_signer = b_signer;
         currChannel.balance[msg.sender] = msg.value;
-        currChannel.channelState = 2;
+        currChannel.state = 2;
     }
 
     // user must send verification fee
     function verifyFunding(
         uint channelId,
-        uint partnerAddress,
+        address partnerAddress,
         uint amount,
         uint feeInWei,
         bytes memory rlpHeader,
@@ -143,103 +160,116 @@ contract xpc {
         );
         if (proofResult == 0) revert();
         currChannel.balance[partnerAddress] = amount;
-        currChannel.channelState = 3;
+        currChannel.state = 3;
+        totalChannels++; // this is the point where this particular channelId gets confirmed
     }
 
-    function proposeWithdraw(
-        uint channelId,
-        uint a1b,
-        uint a2b,
-        uint b1b,
-        uint b2b,
-        uint nonce,
-        bytes memory signature
-    ) {
-        Channel storage currChannel = channels[channelId];
-        require(msg.sender == currChannel.initiator);
-        require(block.number > currChannel.fundingBlockNumber + FUNDING_TIME);
-        require(currChannel.channelState == 3); // it is in funding completed stage
-        uint bal_a1 = currChannel.balance[a1];
-        uint bal_a2 = currChannel.balance[a2];
-        uint bal_b1 = currChannel.balance[b1];
-        uint bal_b2 = currChannel.balance[b2];
-        require(a1b + a2b + b1b + b2b == bal_a1 + bal_a2 + bal_b1 + bal_b2); // total balance should be consistent
-        if (
-            proofVerifier.verify(
-                signer,
-                channelId,
-                bal_a,
-                bal_b,
-                nonce,
-                signature
-            )
-        ) {
-            currChannel.balance[a1] = a1b;
-            currChannel.balance[a2] = a2b;
-            currChannel.balance[b1] = b1b;
-            currChannel.balance[b2] = b2b;
-            currChannel.lastNonce = nonce;
-            currChannel.channelState = 4;
-            currChannel.withdrawalBlockNumber = block.number;
-        } else {
-            revert();
+    // function proposeWithdraw(
+    //     uint channelId,
+    //     uint a1b,
+    //     uint a2b,
+    //     uint b1b,
+    //     uint b2b,
+    //     uint nonce,
+    //     bytes memory signature
+    // ) public {
+    //     Channel storage currChannel = channels[channelId];
+    //     require(msg.sender == currChannel.initiator);
+    //     require(block.number > currChannel.fundingBlockNumber + FUNDING_TIME);
+    //     require(currChannel.state == 3); // it is in funding completed stage
+    //     uint bal_a1 = currChannel.balance[a1];
+    //     uint bal_a2 = currChannel.balance[a2];
+    //     uint bal_b1 = currChannel.balance[b1];
+    //     uint bal_b2 = currChannel.balance[b2];
+    //     require(a1b + a2b + b1b + b2b == bal_a1 + bal_a2 + bal_b1 + bal_b2); // total balance should be consistent
+    //     if (
+    //         signVerifier.verify(
+    //             signer,
+    //             channelId,
+    //             bal_a,
+    //             bal_b,
+    //             nonce,
+    //             signature
+    //         )
+    //     ) {
+    //         currChannel.balance[a1] = a1b;
+    //         currChannel.balance[a2] = a2b;
+    //         currChannel.balance[b1] = b1b;
+    //         currChannel.balance[b2] = b2b;
+    //         currChannel.lastNonce = nonce;
+    //         currChannel.state = 4;
+    //         currChannel.withdrawalBlockNumber = block.number;
+    //     } else {
+    //         revert();
+    //     }
+    // }
+
+    // function partialConfirmWithdraw(
+    //     uint channelId,
+    //     uint feeInWei,
+    //     bytes memory rlpHeader,
+    //     uint8 noOfConfirmations,
+    //     bytes memory rlpEncodedTx,
+    //     bytes memory path,
+    //     bytes memory rlpEncodedNodes
+    // ) public payable {
+    //     Channel storage currChannel = channels[channelId];
+    //     require(currChannel.state == 4); // to make sure withdrawal is proposed
+    //     uint proofResult = relayVerifier.verifyTransaction{value: msg.value}(
+    //         feeInWei,
+    //         rlpHeader,
+    //         noOfConfirmations,
+    //         rlpEncodedTx,
+    //         path,
+    //         rlpEncodedNodes
+    //     );
+    //     if (proofResult == 0) revert();
+    //     currChannel.state = 5;
+    // }
+
+    // function confirmWithdraw(
+    //     uint channelId,
+    //     uint feeInWei,
+    //     bytes memory rlpHeader,
+    //     uint8 noOfConfirmations,
+    //     bytes memory rlpEncodedTx,
+    //     bytes memory path,
+    //     bytes memory rlpEncodedNodes
+    // ) {
+    //     Channel storage currChannel = channels[channelId];
+    //     require(currChannel.state == 5); // to make sure it is just created
+    //     uint proofResult = relayVerifier.verifyTransaction{value: msg.value}(
+    //         feeInWei,
+    //         rlpHeader,
+    //         noOfConfirmations,
+    //         rlpEncodedTx,
+    //         path,
+    //         rlpEncodedNodes
+    //     );
+    //     if (proofResult == 0) revert();
+    //     if (currChannel.initiator == currChannel.a1) {
+    //         address payable a_pay = payable(a1);
+    //         address payable b_pay = payable(b1);
+    //         a_pay.transfer(currChannel.balance[a1]);
+    //         b_pay.transfer(currChannel.balance[b1]);
+    //     } else {
+    //         address payable a_pay = payable(a2);
+    //         address payable b_pay = payable(b2);
+    //         a_pay.transfer(currChannel.balance[a2]);
+    //         b_pay.transfer(currChannel.balance[b2]);
+    //     }
+    //     currChannel.state = 6;
+    // }
+
+    function deleteAllChannels() public {
+        for(uint i=0; i<totalChannels; i++) {
+            Channel storage currChannel = channels[i];
+            delete channels[i].balance[currChannel.a1];
+            delete channels[i].balance[currChannel.a2];
+            delete channels[i].balance[currChannel.b1];
+            delete channels[i].balance[currChannel.b2];
+            delete channels[i];
         }
-    }
-
-    function partialConfirmWithdraw(
-        uint channelId,
-        uint feeInWei,
-        bytes memory rlpHeader,
-        uint8 noOfConfirmations,
-        bytes memory rlpEncodedTx,
-        bytes memory path,
-        bytes memory rlpEncodedNodes
-    ) public payable {
-        Channel storage currChannel = channels[channelId];
-        require(currChannel.channelState == 4); // to make sure withdrawal is proposed
-        uint proofResult = relayVerifier.verifyTransaction{value: msg.value}(
-            feeInWei,
-            rlpHeader,
-            noOfConfirmations,
-            rlpEncodedTx,
-            path,
-            rlpEncodedNodes
-        );
-        if (proofResult == 0) revert();
-        currChannel.channelState = 5;
-    }
-
-    function confirmWithdraw(
-        uint channelId,
-        uint feeInWei,
-        bytes memory rlpHeader,
-        uint8 noOfConfirmations,
-        bytes memory rlpEncodedTx,
-        bytes memory path,
-        bytes memory rlpEncodedNodes
-    ) {
-        Channel storage currChannel = channels[channelId];
-        require(currChannel.channelState == 5); // to make sure it is just created
-        uint proofResult = relayVerifier.verifyTransaction{value: msg.value}(
-            feeInWei,
-            rlpHeader,
-            noOfConfirmations,
-            rlpEncodedTx,
-            path,
-            rlpEncodedNodes
-        );
-        if (proofResult == 0) revert();
-        if (currChannel.initiator == currChannel.a1) {
-            address payable a_pay = payable(a1);
-            address payable b_pay = payable(b1);
-            a_pay.transfer(currChannel.balance[a1]);
-            b_pay.transfer(currChannel.balance[b1]);
-        } else {
-            address payable a_pay = payable(a2);
-            address payable b_pay = payable(b2);
-            a_pay.transfer(currChannel.balance[a2]);
-            b_pay.transfer(currChannel.balance[b2]);
-        }
-        currChannel.channelState = 6;
+        totalChannels = 0;
     }
 }
