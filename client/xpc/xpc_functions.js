@@ -4,9 +4,9 @@ let XPC_CONTRACT_ADDRESS = "0x92C5783aC99b73F4619db59442304426ade4cfDf"; // by d
 let currentPort = window.location.host;
 currentPort = currentPort.slice(-4);
 if(currentPort == "8080") {
-  XPC_CONTRACT_ADDRESS = "0xeE169dBF6Ed74FF28Fc517C9C90d8b3E534c420C"; // ganache one
+  XPC_CONTRACT_ADDRESS = "0x0DafC866B427D7Cbc4cd2FD3428e90295Aa0bAe5"; // ganache one
 } else if(currentPort == "8181") {
-  XPC_CONTRACT_ADDRESS = "0x1E365040c43a8Ff8f647C393Fb56F2934B31F543"; // ganache two
+  XPC_CONTRACT_ADDRESS = "0x7393d888894134B2B45e633a9B432995053A1a63"; // ganache two
 }
 const XPC_CONTRACT_ABI = [
 	{
@@ -105,6 +105,19 @@ const XPC_CONTRACT_ABI = [
 	{
 		"inputs": [
 			{
+				"internalType": "address",
+				"name": "_otherXpcAddress",
+				"type": "address"
+			}
+		],
+		"name": "setOtherXpcContractAddress",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
 				"internalType": "uint256",
 				"name": "channelId",
 				"type": "uint256"
@@ -140,6 +153,19 @@ const XPC_CONTRACT_ABI = [
 				"internalType": "uint256",
 				"name": "",
 				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "isOtherXpcAddressSet",
+		"outputs": [
+			{
+				"internalType": "bool",
+				"name": "",
+				"type": "bool"
 			}
 		],
 		"stateMutability": "view",
@@ -594,8 +620,6 @@ async function fundChannel() {
   let estimatedGas;
   estimatedGas = await xpc.methods.fundChannel(channelId).estimateGas({ from: activeAccount, gasPrice:20000000000, value: fundValue });
   
-  //console.log(estimatedGas);
-  // estimatedGas = Math.floor(1.5 * estimatedGas);
   const txnOptions = {
     from: activeAccount,
     gasLimit: estimatedGas,

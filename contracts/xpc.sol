@@ -71,6 +71,8 @@ contract xpc {
         address a2,
         address b1,
         address b2,
+        address a_signer,
+        address b_signer,
         uint requestedChannelId
     ) public returns (uint) {
         uint channelId = requestedChannelId;
@@ -82,6 +84,10 @@ contract xpc {
         newChannel.a2 = a2;
         newChannel.b1 = b1;
         newChannel.b2 = b2;
+        require(a_signer != address(0));
+        require(b_signer != address(0));
+        newChannel.a_signer = a_signer;
+        newChannel.b_signer = b_signer;
         newChannel.initiator = msg.sender;
         if (msg.sender == a1) {
             newChannel.initiatorAlternate = a2;
@@ -91,7 +97,13 @@ contract xpc {
         newChannel.fundingBlockNumber = block.number;
         emit channelInitiation(channelId);
         newChannel.state = 1;
+        totalChannels++;
         return channelId;
+    }
+
+    function getChannelState(uint channelId) public view returns(uint) {
+        Channel storage currChannel = channels[channelId];
+        return currChannel.state;
     }
 
     function getBalance(
@@ -103,19 +115,13 @@ contract xpc {
     }
 
     function fundChannel(
-        uint channelId,
-        address a_signer,
-        address b_signer
+        uint channelId
     ) public payable {
         Channel storage currChannel = channels[channelId];
         require(currChannel.state == 1); // to make sure it is just created
         require(block.number <= currChannel.fundingBlockNumber + FUNDING_TIME); // it is within funding time
         require(msg.sender == currChannel.initiator); // the one who initiates only gets to fund this channel directly
         require(currChannel.balance[msg.sender] == 0); // to ensure it is not funded twice
-        require(a_signer != address(0));
-        require(b_signer != address(0));
-        currChannel.a_signer = a_signer;
-        currChannel.b_signer = b_signer;
         currChannel.balance[msg.sender] = msg.value;
         currChannel.state = 2;
     }

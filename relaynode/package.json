@@ -10,8 +10,10 @@
   "author": "Sid",
   "license": "ISC",
   "dependencies": {
+    "@ethereumjs/trie": "^5.1.0",
     "bignumber.js": "^9.0.0",
     "ethereumjs-util": "^7.1.4",
+    "merkle-patricia-tree": "^4.2.4",
     "rlp": "^3.0.0",
     "solidity-rlp": "^2.0.1",
     "web3": "1.7.3"
