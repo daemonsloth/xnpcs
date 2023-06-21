@@ -34,61 +34,84 @@ ethrelay[0] = new node[0].eth.Contract(ETH_RELAY_ABI, ethRelayAddress[0]);
 ethrelay[1] = new node[1].eth.Contract(ETH_RELAY_ABI, ethRelayAddress[1]);
 
 // transaction which we want to verify
-const txHash = "0xcabb91e09d0181dc1abb82e65d761bc5d94539c6e04b93f56b7f32687b9dcaff";
 
-async function buildProof() {
-  console.log('proving for: ' + txHash);
-  const tx = await node[0].eth.getTransaction(txHash);
-  const block = await node[0].eth.getBlock(tx.blockNumber);
+
+async function buildProof(txHash, node) {
+  // console.log('proving for: ' + txHash);
+  const tx = await node.eth.getTransaction(txHash);
+  const block = await node.eth.getBlock(tx.blockNumber);
 
   var trie = new Trie();
   const txns = block.transactions; // all transaction hashes in this block
   for(let i=0; i<txns.length; i++) {
-    const currTxn = await node[0].eth.getTransaction(txns[i]);
+    const currTxn = await node.eth.getTransaction(txns[i]);
     const rlpEncodedTxn = createRLPTransaction(currTxn);
-    const txReceipt = await node[0].eth.getTransactionReceipt(txns[i]);
+    const txReceipt = await node.eth.getTransactionReceipt(txns[i]);
     const txIndex = txReceipt.transactionIndex;
-    const path = Buffer.from((RLP.encode(txIndex)));
+    const path = toBuffer((RLP.encode(txIndex)));
     await trie.put(path, rlpEncodedTxn);
   }
-  console.log(txns); // list of RLPEncoded transactions
-  console.log('root in block:',trie.root.toString('hex'));
-  console.log('calculated root:', trie.root.toString('hex'));
+  // console.log(txns); // list of RLPEncoded transactions
+  // console.log('root in block:',trie.root.toString('hex'));
+  // console.log('calculated root:', trie.root.toString('hex'));
 
-  const txReceipt = await node[0].eth.getTransactionReceipt(txHash);
+  const txReceipt = await node.eth.getTransactionReceipt(txHash);
 
   const rlpHeader = createRLPHeader(block);
   
-  const rlpTxn = createRLPTransaction(tx);
-  const path = Buffer.from((RLP.encode(txReceipt.transactionIndex)));
-  let proof = await Trie.createProof(trie, Buffer.from(RLP.encode(0)));
-  proof = arrToBufArr(RLP.encode(proof));
+  let rlpTxn = createRLPTransaction(tx);
+  let path = toBuffer((RLP.encode(txReceipt.transactionIndex)));
+  let nodes = await Trie.createProof(trie, toBuffer(RLP.encode(0)));
+  nodes = arrToBufArr(RLP.encode(nodes));
 
-  console.log('------------');
+  // console.log('------------');
 
-  console.log(rlpHeader);
-  console.log(rlpTxn);
-  console.log(path);
-  console.log(proof);
+  // console.log(rlpHeader);
 
-  const account = "0x92CC1179F131b083D39B30D6d120aA8694214643";
+  rlpTxn = "0x" + rlpTxn.toString('hex'); // value
+  path = "0x" + path.toString('hex'); // value
+  nodes = "0x" + nodes.toString('hex'); // value
+
+  // console.log(rlpTxn);
+  // console.log(path);
+  // console.log(nodes);
+
+  return {
+    rlpTxn,
+    path,
+    nodes
+  };
+}
+
+async function verifyTransaction(txHash, node, proof, ethrelay, verifier) {
+  const tx = await node.eth.getTransaction(txHash);
+  // if(!tx) return false;
+  const block = await node.eth.getBlock(tx.blockNumber);
+  const rlpHeader = createRLPHeader(block);
 
   let estimatedGas;
-  estimatedGas = await ethrelay[1].methods.verifyTransaction(2, rlpHeader, 0, rlpTxn, path, proof)
-                      .estimateGas({ from: account, gasPrice:20000000000, value: 2 });
+  estimatedGas = await ethrelay.methods.verifyTransaction(2, rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes)
+                      .estimateGas({ from: verifier, gasPrice:20000000000, value: 2 });
 
   console.log(estimatedGas);
   
   const txnOptions = {
-    from: account,
+    from: verifier,
     gasLimit: estimatedGas,
     gasPrice: 20000000000,
     value: 2
   };
 
-  const rcpt = await ethrelay[1].methods.verifyTransaction(2, rlpHeader, 0, rlpTxn, path, proof).send(txnOptions);
-
-  console.log(rcpt.events);
+  const rcpt = await ethrelay.methods.verifyTransaction(2, rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes).send(txnOptions);
+  console.log(rcpt.events.VerifyTransaction.returnValues);
+  return rcpt.events.VerifyTransaction;
 }
 
-buildProof();
+const txHash = "0xcabb91e09d0181dc1abb82e65d761bc5d94539c6e04b93f56b7f32687b9dcaff";
+const verifier = "0x92CC1179F131b083D39B30D6d120aA8694214643"; // the account that wants to verify
+
+buildProof(txHash, node[0])
+.then(proof => {
+  console.log(proof);
+  verifyTransaction(txHash, node[0], proof, ethrelay[1], verifier);
+});

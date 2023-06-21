@@ -19,6 +19,8 @@ contract xpc {
 
     signVerification public signVerifier;
     EthrelayInterface public relayVerifier;
+    address otherXpcAddress; // xpc contract address on other chain
+    bool public isOtherXpcAddressSet = false;
 
     uint FUNDING_TIME = 10;
     uint WITHDRAWAL_WAIT_TIME = 20;
@@ -27,6 +29,14 @@ contract xpc {
         totalChannels = 0;
         signVerifier = new signVerification();
         relayVerifier = EthrelayInterface(ethRelayAddress);
+    }
+
+    // This function ensures that it is executed only once
+    function setOtherXpcContractAddress(address _otherXpcAddress) public {
+        require(isOtherXpcAddressSet == false);
+        require(_otherXpcAddress != address(0));
+        otherXpcAddress = _otherXpcAddress;
+        isOtherXpcAddressSet = true;
     }
 
     struct Channel {
@@ -266,16 +276,4 @@ contract xpc {
     //     }
     //     currChannel.state = 6;
     // }
-
-    function deleteAllChannels() public {
-        for(uint i=0; i<totalChannels; i++) {
-            Channel storage currChannel = channels[i];
-            delete channels[i].balance[currChannel.a1];
-            delete channels[i].balance[currChannel.a2];
-            delete channels[i].balance[currChannel.b1];
-            delete channels[i].balance[currChannel.b2];
-            delete channels[i];
-        }
-        totalChannels = 0;
-    }
 }
