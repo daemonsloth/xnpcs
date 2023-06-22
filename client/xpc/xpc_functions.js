@@ -605,6 +605,49 @@ async function refreshChannels() {
   }
 }
 
+async function buildProof(txHash) {
+  // console.log('proving for: ' + txHash);
+  const tx = await web3.eth.getTransaction(txHash);
+  const block = await web3.eth.getBlock(tx.blockNumber);
+
+  var trie = new Trie();
+  const txns = block.transactions; // all transaction hashes in this block
+  for(let i=0; i<txns.length; i++) {
+    const currTxn = await web3.eth.getTransaction(txns[i]);
+    const rlpEncodedTxn = createRLPTransaction(currTxn);
+    const txReceipt = await web3.eth.getTransactionReceipt(txns[i]);
+    const txIndex = txReceipt.transactionIndex;
+    const path = toBuffer((RLP.encode(txIndex)));
+    await trie.put(path, rlpEncodedTxn);
+  }
+
+  const txReceipt = await web3.eth.getTransactionReceipt(txHash);
+
+  //const rlpHeader = createRLPHeader(block);
+  
+  let rlpTxn = createRLPTransaction(tx);
+  let path = toBuffer((RLP.encode(txReceipt.transactionIndex)));
+  let nodes = await Trie.createProof(trie, toBuffer(RLP.encode(0)));
+  nodes = arrToBufArr(RLP.encode(nodes));
+
+  // console.log('------------');
+
+  // console.log(rlpHeader);
+
+  rlpTxn = "0x" + rlpTxn.toString('hex'); // value
+  path = "0x" + path.toString('hex'); // value
+  nodes = "0x" + nodes.toString('hex'); // value
+
+  // console.log(rlpTxn);
+  // console.log(path);
+  // console.log(nodes);
+
+  return {
+    rlpTxn,
+    path,
+    nodes
+  };
+}
 
 
 async function fundChannel() {
@@ -616,7 +659,7 @@ async function fundChannel() {
   //console.log(fundValue);
   // const mySigner = getLocalStorageKeyValue(activeAccount, channelId, "mySigner");
 
-  addAlert("info", "Please wait","Channel funding is in progress..");
+  addAlert("info", "Please wait",`Channel ID:${channelId} funding is in progress..`);
   let estimatedGas;
   estimatedGas = await xpc.methods.fundChannel(channelId).estimateGas({ from: activeAccount, gasPrice:20000000000, value: fundValue });
   
@@ -627,8 +670,11 @@ async function fundChannel() {
     value: fundValue
   };
   xpc.methods.fundChannel(channelId).send(txnOptions)
-  .on('confirmation', (confirmationNumber, receipt) => {
-    addAlert("success", "Channel funded!","Look at the status of your channel");
+  .on('confirmation', async (confirmationNumber, receipt) => {
+    addAlert("success", `Channel ID:${channelId}  funded!`,"Once you receive merkle proof from partner initiate verification");
+    // send merkle proof to your friend
+    const txnHash = receipt.transactionHash;
+    const proof = await buildProof(txnHash);
   })
   .on('error', (error, receipt) => {
     addAlert("danger", "Channel funding failed!","Please refer to console logs..");
@@ -637,6 +683,9 @@ async function fundChannel() {
   });
 }
 
+function verifyFunding() {
+
+}
 
 
 async function generateProof() {

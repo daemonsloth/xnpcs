@@ -2,6 +2,7 @@
 pragma solidity >=0.8.0;
 
 import "./signVerification.sol";
+import "./ethrelay/RLPReader.sol";
 
 abstract contract EthrelayInterface {
     function verifyTransaction(
@@ -11,24 +12,26 @@ abstract contract EthrelayInterface {
         bytes memory rlpEncodedTx,
         bytes memory path,
         bytes memory rlpEncodedNodes
-    ) virtual public payable returns (uint8);
+    ) public payable virtual returns (uint8);
 }
 
 contract xpc {
     uint public totalChannels;
 
+    using RLPReader for *;
+
     signVerification public signVerifier;
     EthrelayInterface public relayVerifier;
-    address otherXpcAddress; // xpc contract address on other chain
+    address public otherXpcAddress; // xpc contract address on other chain
     bool public isOtherXpcAddressSet = false;
 
     uint FUNDING_TIME = 10;
     uint WITHDRAWAL_WAIT_TIME = 20;
 
-    constructor(address ethRelayAddress) {
+    constructor(address _ethRelayAddress) {
         totalChannels = 0;
         signVerifier = new signVerification();
-        relayVerifier = EthrelayInterface(ethRelayAddress);
+        relayVerifier = EthrelayInterface(_ethRelayAddress);
     }
 
     // This function ensures that it is executed only once
@@ -48,14 +51,12 @@ contract xpc {
         address a_signer;
         address b_signer;
         address initiator;
-        address initiatorAlternate;
         mapping(address => uint256) balance; // currency of balances may be different
         uint lastNonce; // last known nonce used during withdrawal
         uint fundingBlockNumber;
         uint withdrawalBlockNumber;
         uint state;
         address lastWithdrawer;
-        uint isClosed; // if set to, the channel is considered deleted (soft delete)
     }
     /** state
     0 - channel does not exist
@@ -87,7 +88,7 @@ contract xpc {
     ) public returns (uint) {
         uint channelId = requestedChannelId;
         Channel storage newChannel = channels[channelId];
-        require(newChannel.state < 3 || newChannel.state == 6); // to make sure that requested channelID is not already in use
+        require(newChannel.state == 0); // to make sure that requested channelID has never been used before
         require(msg.sender == a1 || msg.sender == b2);
         newChannel.id = channelId;
         newChannel.a1 = a1;
@@ -99,11 +100,6 @@ contract xpc {
         newChannel.a_signer = a_signer;
         newChannel.b_signer = b_signer;
         newChannel.initiator = msg.sender;
-        if (msg.sender == a1) {
-            newChannel.initiatorAlternate = a2;
-        } else {
-            newChannel.initiatorAlternate = b1;
-        }
         newChannel.fundingBlockNumber = block.number;
         emit channelInitiation(channelId);
         newChannel.state = 1;
@@ -136,7 +132,6 @@ contract xpc {
         currChannel.state = 2;
     }
 
-    // user must send verification fee
     function verifyFunding(
         uint channelId,
         address partnerAddress,
@@ -149,23 +144,18 @@ contract xpc {
         bytes memory rlpEncodedNodes
     ) public payable {
         Channel storage currChannel = channels[channelId];
+        require(currChannel.state == 2);
         require(msg.sender == currChannel.initiator);
-        address a1 = currChannel.a1;
-        address a2 = currChannel.a2;
-        address b1 = currChannel.b1;
-        address b2 = currChannel.b2;
-        require(
-            partnerAddress != currChannel.initiator &&
-                partnerAddress != currChannel.initiatorAlternate
-        );
-        if (currChannel.initiator == a1) {
-            require(partnerAddress == b2);
+        if (currChannel.initiator == currChannel.a1) {
+            require(partnerAddress == currChannel.b2);
         } else {
-            require(partnerAddress == a1);
+            require(partnerAddress == currChannel.a1);
         }
-        //
-        // validate contents of transaction here..
-        //
+
+        if(validateFundingTxnContent(channelId, amount, rlpEncodedTx) == false) {
+            revert();
+        }
+
         uint proofResult = relayVerifier.verifyTransaction{value: msg.value}(
             feeInWei,
             rlpHeader,
@@ -174,10 +164,49 @@ contract xpc {
             path,
             rlpEncodedNodes
         );
-        if (proofResult == 0) revert();
+        if (proofResult != 0) revert();
         currChannel.balance[partnerAddress] = amount;
-        currChannel.state = 3;
-        totalChannels++; // this is the point where this particular channelId gets confirmed
+        currChannel.state = 3; // this is the point where this particular channelId gets confirmed
+    }
+
+    function validateFundingTxnContent(uint channelId, uint amount, bytes memory rlpTxn) private view
+    returns (bool)
+    {
+        uint idx;
+        uint nonce;
+        address to;
+        uint value;
+        bytes memory input;
+        RLPReader.Iterator memory it = rlpTxn.toRlpItem().iterator();
+
+        while(it.hasNext()) {
+            if( idx == 0 ) nonce = it.next().toUint();
+            else if( idx == 3 ) to = it.next().toAddress();
+            else if ( idx == 4 ) value = it.next().toUint();
+            else if ( idx == 5 ) input = it.next().toBytes();
+            else it.next();
+            idx++;
+        }
+        uint idInTxn = this._decodeFundingTransactionInput(input);
+        if(amount == value && idInTxn == channelId && to == otherXpcAddress) return true;
+        else return false; // mentioned values are false, remote funding should be stopped
+    }
+
+    function _decodeFundingTransactionInput(bytes calldata input) public pure returns (uint) {
+        uint channelId = abi.decode(input[4:], (uint256));
+        return channelId;
+    }
+
+    function deleteAllChannels() public {
+        for(uint i=0; i<totalChannels; i++) {
+            Channel storage currChannel = channels[i];
+            delete channels[i].balance[currChannel.a1];
+            delete channels[i].balance[currChannel.a2];
+            delete channels[i].balance[currChannel.b1];
+            delete channels[i].balance[currChannel.b2];
+            delete channels[i];
+        }
+        totalChannels = 0;
     }
 
     // function proposeWithdraw(
@@ -192,26 +221,31 @@ contract xpc {
     //     Channel storage currChannel = channels[channelId];
     //     require(msg.sender == currChannel.initiator);
     //     require(block.number > currChannel.fundingBlockNumber + FUNDING_TIME);
-    //     require(currChannel.state == 3); // it is in funding completed stage
-    //     uint bal_a1 = currChannel.balance[a1];
-    //     uint bal_a2 = currChannel.balance[a2];
-    //     uint bal_b1 = currChannel.balance[b1];
-    //     uint bal_b2 = currChannel.balance[b2];
-    //     require(a1b + a2b + b1b + b2b == bal_a1 + bal_a2 + bal_b1 + bal_b2); // total balance should be consistent
+    //     require(currChannel.state == 3);
+    //     uint totalBalanceOnChannel = currChannel.balance[currChannel.a1];
+    //     totalBalanceOnChannel += currChannel.balance[currChannel.a2];
+    //     totalBalanceOnChannel += currChannel.balance[currChannel.b1];
+    //     totalBalanceOnChannel += currChannel.balance[currChannel.b2];
+    //     require(a1b + a2b + b1b + b2b == totalBalanceOnChannel);
+    //     address signer;
+    //     if (msg.sender == currChannel.a1) signer == currChannel.b_signer;
+    //     else signer = currChannel.a_signer;
     //     if (
     //         signVerifier.verify(
     //             signer,
     //             channelId,
-    //             bal_a,
-    //             bal_b,
+    //             currChannel.a1b,
+    //             currChannel.a2b,
+    //             currChannel.b1b,
+    //             currChannel.b2b,
     //             nonce,
     //             signature
     //         )
     //     ) {
-    //         currChannel.balance[a1] = a1b;
-    //         currChannel.balance[a2] = a2b;
-    //         currChannel.balance[b1] = b1b;
-    //         currChannel.balance[b2] = b2b;
+    //         currChannel.balance[currChannel.a1] = a1b;
+    //         currChannel.balance[currChannel.a2] = a2b;
+    //         currChannel.balance[currChannel.b1] = b1b;
+    //         currChannel.balance[currChannel.b2] = b2b;
     //         currChannel.lastNonce = nonce;
     //         currChannel.state = 4;
     //         currChannel.withdrawalBlockNumber = block.number;
@@ -230,7 +264,9 @@ contract xpc {
     //     bytes memory rlpEncodedNodes
     // ) public payable {
     //     Channel storage currChannel = channels[channelId];
-    //     require(currChannel.state == 4); // to make sure withdrawal is proposed
+    //     require(currChannel.state == 4);
+    //     if (validateProposeWithdrawTxnContent(channelId, rlpEncodedTx) == false)
+    //         revert();
     //     uint proofResult = relayVerifier.verifyTransaction{value: msg.value}(
     //         feeInWei,
     //         rlpHeader,
@@ -239,8 +275,59 @@ contract xpc {
     //         path,
     //         rlpEncodedNodes
     //     );
-    //     if (proofResult == 0) revert();
+    //     if (proofResult != 0) revert();
     //     currChannel.state = 5;
+    // }
+
+    // function validateProposeWithdrawTxnContent(
+    //     uint channelId,
+    //     bytes memory rlpTxn
+    // ) private view returns (bool) {
+    //     uint idx;
+    //     address to;
+    //     bytes memory input;
+    //     RLPReader.Iterator memory it = rlpTxn.toRlpItem().iterator();
+
+    //     while (it.hasNext()) {
+    //         if (idx == 3) to = it.next().toAddress();
+    //         else if (idx == 5) input = it.next().toBytes();
+    //         else it.next();
+    //         idx++;
+    //     }
+    //     uint a1b;
+    //     uint a2b;
+    //     uint b1b;
+    //     uint b2b;
+    //     uint chId; // derived from
+    //     bytes signature;
+    //     (chId, a1b, a2b, b1b, b2b) = this._decodeProposeWithdrawFundingTxnInput(
+    //         input
+    //     );
+    //     Channel storage currChannel = channels[chId];
+    //     if (a1b == currChannel.balance[currChannel.a1]) return false;
+    //     if (a2b == currChannel.balance[currChannel.a2]) return false;
+    //     if (b1b == currChannel.balance[currChannel.b1]) return false;
+    //     if (b2b == currChannel.balance[currChannel.b2]) return false;
+    //     // if (amount == value && idInTxn == channelId) return true;
+    //     // else return false;
+    //     return true;
+    // }
+
+    // function _decodeProposeWithdrawFundingTxnInput(
+    //     bytes calldata input
+    // ) public pure returns (uint, uint, uint, uint, uint) {
+    //     uint a1b;
+    //     uint a2b;
+    //     uint b1b;
+    //     uint b2b;
+    //     uint chId;
+    //     uint nonce;
+    //     bytes memory signature;
+    //     (chId, a1b, a2b, b1b, b2b, nonce, signature) = abi.decode(
+    //         input[4:],
+    //         (uint256)
+    //     );
+    //     return (chId, a1b, a2b, b1b, b2b);
     // }
 
     // function confirmWithdraw(
@@ -251,9 +338,9 @@ contract xpc {
     //     bytes memory rlpEncodedTx,
     //     bytes memory path,
     //     bytes memory rlpEncodedNodes
-    // ) {
+    // ) public {
     //     Channel storage currChannel = channels[channelId];
-    //     require(currChannel.state == 5); // to make sure it is just created
+    //     require(currChannel.state == 5);
     //     uint proofResult = relayVerifier.verifyTransaction{value: msg.value}(
     //         feeInWei,
     //         rlpHeader,

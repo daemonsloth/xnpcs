@@ -25,7 +25,7 @@ for(let i=0; i<=1; i++) {
 
 const ethRelayAddress = [];
 
-ethRelayAddress[0] = "0x712395F1b9AA46a8096F46b64F989F3F21AC827c"; // one with port 7545 (considers genesis[1] as remote genesis) 
+ethRelayAddress[0] = "0x2753Ae741E5dd612Ebe17F890bCf3B931667978B"; // one with port 7545 (considers genesis[1] as remote genesis) 
 ethRelayAddress[1] = "0xe5aa80dBCd9Fc181e1795e859AD471A686aee3D6"; // one with port 6545 (considers genesis[0] as remote genesis)
 
 const ethrelay = [];
@@ -110,8 +110,25 @@ async function verifyTransaction(txHash, node, proof, ethrelay, verifier) {
 const txHash = "0xcabb91e09d0181dc1abb82e65d761bc5d94539c6e04b93f56b7f32687b9dcaff";
 const verifier = "0x92CC1179F131b083D39B30D6d120aA8694214643"; // the account that wants to verify
 
-buildProof(txHash, node[0])
-.then(proof => {
-  console.log(proof);
-  verifyTransaction(txHash, node[0], proof, ethrelay[1], verifier);
+const rlpTxn = "0xf8920d8504a817c80082bd6794ee169dbf6ed74ff28fc517c9c90d8b3e534c420c880de0b6b3a7640000a4e2d002d90000000000000000000000000000000000000000000000000000000000000000820a96a038207d9be2b56a10969fd9f1f2f52b18a09fbbcdfe50c1384cf2686bde8ef22aa0135d122e0b092704b7d0f3111c0b87dfd7af022aec0adf349c1718bd01f60b4d";
+
+async function testRlpOnContract(rlpTxn, ethrelay) {
+  const res = await ethrelay.methods.checkTxnContent(rlpTxn).call();
+  console.log(res);
+
+
+}
+
+async function main() {
+  // await testRlpOnContract(rlpTxn, ethrelay[0]);
+}
+
+main().then(data => {
+  console.log("\n");
 });
+
+const inputd = "0xe2d002d90000000000000000000000000000000000000000000000000000000000000000";
+
+const myabi = ["uint"];
+const decoded = node[0].eth.abi.decodeParameters(myabi, inputd.slice(10)); // Or (11), not sure
+console.log(decoded);

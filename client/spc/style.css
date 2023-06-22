@@ -19,7 +19,12 @@ section {
   right: 40px;
 }
 
-.withdraw-btn {
+.badge-text-bg {
+  color: #fff!important;
+  background-color: #4b9b80;
+}
+
+.btn-right-margin {
   margin-right: 10px;
 }
 
