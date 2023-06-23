@@ -48,6 +48,7 @@ function addChannelToLocalStorage(myAddr, channelId, signer_keypair, new_keypair
 function getLocalStorage() {
   if(activeAccount == NULL_ACC) return false;
   if(localStorage.length == 0) return false;
+  if(!localStorage[activeAccount + "xpc"]) return false;
   const channelMap = JSON.parse(localStorage[activeAccount + "xpc"]);
   return channelMap;
 }

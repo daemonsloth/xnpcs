@@ -18,8 +18,9 @@ const instantiateContract = (baseContractPath, BaseContract) => {
       },
       optimizer: {
         enabled: true,
-        runs: 200
+        runs: 2000
       },
+      evmVersion: "london"
     },
   };
 

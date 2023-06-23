@@ -1,39 +1,35 @@
 const Web3 = require('web3');
 const RLP = require('rlp');
 const { setTimeout } = require('node:timers/promises');
-// const delay = require('delay');
 const { createRLPHeader } = require('./utils');
 const { bufArrToArr, arrToBufArr } = require('ethereumjs-util');
+const config = require('../deployment/config.json');
+const contractAddresses = require('../deployment/contract_addresses.json');
+const ETH_RELAY_ABI = require("../deployment/abi/ethrelay.json");
+const chalk  = require('chalk');
+const log = console.log;
 
-const NODE_URL = [];
-
-NODE_URL[0] = "http://127.0.0.1:7545";
-NODE_URL[1] = "http://127.0.0.1:6545";
-
-const ETH_RELAY_ABI = require("./abi/ethrelay.json");
+const NODE_URL = config.addresses;
 
 const node = [];
-
-
 for(let i=0; i<=1; i++) {
   node[i] = new Web3(NODE_URL[i]);
   console.log(`Connected to Node-${i}: ` + NODE_URL[i]);
 }
 
-const genesis = [];
 
-genesis[0] = 10; // genesis block considered for first blockchain
-genesis[1] = 5; // genesis block considered for second blockchain
+const ethRelayAddress = contractAddresses.ethrelay;
 
-const ethRelayAddress = [];
+let relayerAddress = [];
 
-ethRelayAddress[0] = "0x712395F1b9AA46a8096F46b64F989F3F21AC827c"; // one with port 7545 (considers genesis[1] as remote genesis) 
-ethRelayAddress[1] = "0xe5aa80dBCd9Fc181e1795e859AD471A686aee3D6"; // one with port 6545 (considers genesis[0] as remote genesis)
-
-const relayerAddress = [];
-
-relayerAddress[0] = "0x93B726d74464A872e0a18872c6867820CFe1538b"; // relayer's account in first network
-relayerAddress[1] = "0x92CC1179F131b083D39B30D6d120aA8694214643"; // relayer's account in second network
+async function getRelayerAddresses() { // picks last unlocked account at the node
+  const relayers = [];
+  accounts = await node[0].eth.getAccounts();
+  relayers[0] = accounts[accounts.length-1];
+  accounts = await node[1].eth.getAccounts();
+  relayers[1] = accounts[accounts.length-1];
+  return relayers;
+}
 
 const ethrelay = [];
 
@@ -68,7 +64,6 @@ async function depositStake() {
  * lastBlockSentOf[0] means, from network 0, relayer has sent lastBlockSentOf[0]'th block to network 1
  * lastBlockSentOf[1] means, from network 1, relayer has sent lastBlockSentOf[1]'th block to network 0
  */
-// const lastBlockSentOf = new LocalStorage('./lastBlockSentOf_local');
 const lastBlockSentOf = [];
 
 async function fetchChainStatus() {
@@ -93,44 +88,40 @@ async function relayBlocks(nodeIndex, targetIndex) {
   const blockNumFetched = await node[nodeIndex].eth.getBlockNumber();
   const latestBlockNumber = parseInt(BigInt(blockNumFetched).toString());
   const lastBlockItHas = lastBlockSentOf[nodeIndex];
-  console.log(`for Network-${targetIndex} lastKnown:`+lastBlockItHas + ", but actualLast:"+latestBlockNumber);
 
   if(lastBlockItHas < latestBlockNumber) {
+    log(chalk.yellow.bold(`Found: for Network-${targetIndex} lastKnown:`+lastBlockItHas + ", but actualLast:"+latestBlockNumber));
     const newBlocks = [];
     const lastBlockNumberToAdd = Math.min(latestBlockNumber, lastBlockItHas+10);
     for(let i=lastBlockItHas+1; i<=lastBlockNumberToAdd; i++) {
       const newBlock = await node[nodeIndex].eth.getBlock(i);
       newBlocks.push(createRLPHeader(newBlock));
     }
-    let estimatedGas;
-    try {
-      estimatedGas = await ethrelay[targetIndex].methods.submitBlockBatch(arrToBufArr(RLP.encode(bufArrToArr(newBlocks))))
-      .estimateGas({ from: relayerAddress[targetIndex], gasPrice:20000000000 });
-    } catch(error) {
-      console.log(error);
-      return;
-    }
-    // estimatedGas = Math.floor(1.5 * estimatedGas);
-    // console.log(estimatedGas);
+
     const txnOptions = {
       from: relayerAddress[targetIndex],
-      gasLimit: estimatedGas,
+      gasLimit: 2996839,
       gasPrice: 20000000000
     };
-    const receipt = await ethrelay[targetIndex].methods.submitBlockBatch(arrToBufArr(RLP.encode(bufArrToArr(newBlocks)))).send(txnOptions);
+    ethrelay[targetIndex].methods.submitBlockBatch(arrToBufArr(RLP.encode(bufArrToArr(newBlocks)))).send(txnOptions);
     lastBlockSentOf[nodeIndex] = lastBlockNumberToAdd;
+  } else {
+    log(chalk.cyan(`This network is up to date. Last header sent to Network-${targetIndex}: ${lastBlockItHas}`));
   }
 }
 
 // This configuration is tested and working for blocktime of 15 seconds
 // with each chain's remote header stays only 1 block behind at best
 async function main() {
+  relayerAddress = await getRelayerAddresses()
+  console.log(relayerAddress);
   await depositStake();
   await fetchChainStatus();
   while(true) {
     console.log("---------------------------------------------------");
-    // await relayBlocks(1, 0);
-    // await setTimeout(1000);
+    await relayBlocks(1, 0);
+    await setTimeout(1000);
+    console.log("---------------------------------------------------");
     await relayBlocks(0, 1);
     await setTimeout(1000);
   }

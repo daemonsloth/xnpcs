@@ -1,439 +1,9 @@
 const NULL_ACC = "No Wallet Connected";
 let activeAccount = NULL_ACC;
-const SPC_CONTRACT_ADDRESS = "0xecc8c7e8AA507bE113f5cC2243ed4A922c5Ee841";
-const SPC_CONTRACT_ABI = [
-	{
-		"inputs": [],
-		"stateMutability": "nonpayable",
-		"type": "constructor"
-	},
-	{
-		"anonymous": false,
-		"inputs": [
-			{
-				"indexed": false,
-				"internalType": "address",
-				"name": "a",
-				"type": "address"
-			},
-			{
-				"indexed": false,
-				"internalType": "address",
-				"name": "b",
-				"type": "address"
-			},
-			{
-				"indexed": false,
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			}
-		],
-		"name": "channelInitiation",
-		"type": "event"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			}
-		],
-		"name": "closeChannel",
-		"outputs": [],
-		"stateMutability": "nonpayable",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "address",
-				"name": "signer",
-				"type": "address"
-			}
-		],
-		"name": "fundChannel",
-		"outputs": [],
-		"stateMutability": "payable",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "address",
-				"name": "b",
-				"type": "address"
-			}
-		],
-		"name": "initiateChannel",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "nonpayable",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_a",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_b",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "nonce",
-				"type": "uint256"
-			},
-			{
-				"internalType": "bytes",
-				"name": "signature",
-				"type": "bytes"
-			}
-		],
-		"name": "initiateChannelWithdraw",
-		"outputs": [],
-		"stateMutability": "nonpayable",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_a",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_b",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "nonce",
-				"type": "uint256"
-			},
-			{
-				"internalType": "bytes",
-				"name": "signature",
-				"type": "bytes"
-			}
-		],
-		"name": "updateWithdraw",
-		"outputs": [],
-		"stateMutability": "nonpayable",
-		"type": "function"
-	},
-	{
-		"anonymous": false,
-		"inputs": [
-			{
-				"indexed": false,
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			}
-		],
-		"name": "withdrawal",
-		"type": "event"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"name": "channels",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "id",
-				"type": "uint256"
-			},
-			{
-				"internalType": "address",
-				"name": "a",
-				"type": "address"
-			},
-			{
-				"internalType": "address",
-				"name": "b",
-				"type": "address"
-			},
-			{
-				"internalType": "address",
-				"name": "a_signer",
-				"type": "address"
-			},
-			{
-				"internalType": "address",
-				"name": "b_signer",
-				"type": "address"
-			},
-			{
-				"internalType": "uint256",
-				"name": "lastNonce",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "established",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "fundingBlockNumber",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "withdrawalBlockNumber",
-				"type": "uint256"
-			},
-			{
-				"internalType": "address",
-				"name": "lastWithdrawer",
-				"type": "address"
-			},
-			{
-				"internalType": "uint256",
-				"name": "isClosed",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "address",
-				"name": "addr",
-				"type": "address"
-			}
-		],
-		"name": "getBalance",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
-		"inputs": [],
-		"name": "proofVerifier",
-		"outputs": [
-			{
-				"internalType": "contract signVerification",
-				"name": "",
-				"type": "address"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
-		"inputs": [],
-		"name": "totalChannels",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	}
-];
-const SIGVERI_CONTRACT_ADDRESS = "0x330E6c29060ECFa369370D7153865BbFb8e33564";
-const SIGVERI_CONTRACT_ABI = [
-	{
-		"inputs": [
-			{
-				"internalType": "bytes32",
-				"name": "_messageHash",
-				"type": "bytes32"
-			}
-		],
-		"name": "getEthSignedMessageHash",
-		"outputs": [
-			{
-				"internalType": "bytes32",
-				"name": "",
-				"type": "bytes32"
-			}
-		],
-		"stateMutability": "pure",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_a",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_b",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "_nonce",
-				"type": "uint256"
-			}
-		],
-		"name": "getMessageHash",
-		"outputs": [
-			{
-				"internalType": "bytes32",
-				"name": "",
-				"type": "bytes32"
-			}
-		],
-		"stateMutability": "pure",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "bytes32",
-				"name": "_ethSignedMessageHash",
-				"type": "bytes32"
-			},
-			{
-				"internalType": "bytes",
-				"name": "_signature",
-				"type": "bytes"
-			}
-		],
-		"name": "recoverSigner",
-		"outputs": [
-			{
-				"internalType": "address",
-				"name": "",
-				"type": "address"
-			}
-		],
-		"stateMutability": "pure",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "bytes",
-				"name": "sig",
-				"type": "bytes"
-			}
-		],
-		"name": "splitSignature",
-		"outputs": [
-			{
-				"internalType": "bytes32",
-				"name": "r",
-				"type": "bytes32"
-			},
-			{
-				"internalType": "bytes32",
-				"name": "s",
-				"type": "bytes32"
-			},
-			{
-				"internalType": "uint8",
-				"name": "v",
-				"type": "uint8"
-			}
-		],
-		"stateMutability": "pure",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "address",
-				"name": "_signer",
-				"type": "address"
-			},
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_a",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "bal_b",
-				"type": "uint256"
-			},
-			{
-				"internalType": "uint256",
-				"name": "_nonce",
-				"type": "uint256"
-			},
-			{
-				"internalType": "bytes",
-				"name": "signature",
-				"type": "bytes"
-			}
-		],
-		"name": "verify",
-		"outputs": [
-			{
-				"internalType": "bool",
-				"name": "",
-				"type": "bool"
-			}
-		],
-		"stateMutability": "pure",
-		"type": "function"
-	}
-];
+let SPC_CONTRACT_ADDRESS = "";
+let SPC_CONTRACT_ABI = [];
+let SIGVERI_CONTRACT_ADDRESS = "";
+let SIGVERI_CONTRACT_ABI = [];
 let spc, sigveri;
 
 function addBig(num1, num2) {
@@ -452,7 +22,7 @@ function connectWallet() {
       connectButton.innerHTML = "Connected to Wallet";
       connectButton.disabled = true;
       updateUIforAccountStatus();
-      getContracts();
+			await fetchContracts();
       if(localStorage[activeAccount]) refreshChannels();
     } else return false;
   })
@@ -462,7 +32,7 @@ function connectWallet() {
   });
 }
 
-function getContracts() {
+function loadContracts() {
   spc = new web3.eth.Contract(SPC_CONTRACT_ABI, SPC_CONTRACT_ADDRESS);
   sigveri = new web3.eth.Contract(SIGVERI_CONTRACT_ABI, SIGVERI_CONTRACT_ADDRESS);
 }
@@ -527,7 +97,7 @@ async function initiateChannel() {
   };
   spc.methods.initiateChannel(friendAddr).send(txnOptions)
   .on('confirmation', (confirmationNumber, receipt) => {
-
+    if(confirmationNumber > 0) return;
     const channelId = receipt.events.channelInitiation.returnValues.channelId;
     addAlert("success", `ChannelID: ${channelId} created!`,`You and your partner should now fund this channel.`);
 
@@ -593,7 +163,7 @@ async function refreshChannels() {
 
   for(const channelId in channelMap) { // 'channel' has locally (offchain) known state of itself
     if(channelMap.hasOwnProperty(channelId)) {
-			const onChainChannelData = await spc.methods.channels(channelId).call(); // on chain channel data fetched from the smart contract's storage
+			const onChainChannelData = await spc.methods.channels(channelId).call().catch((err) => console.log(err)); // on chain channel data fetched from the smart contract's storage
       if(onChainChannelData.isClosed == 1) {
         toDelete.push(channelId);
         continue;
@@ -737,6 +307,7 @@ async function fundChannel() {
   };
   spc.methods.fundChannel(channelId, mySigner).send(txnOptions)
   .on('confirmation', (confirmationNumber, receipt) => {
+    if(confirmationNumber > 0) return;
     addAlert("success", "Channel funded!","Look at the status of your channel");
   })
   .on('error', (error, receipt) => {
@@ -896,6 +467,7 @@ async function initiateWithdraw() {
   };
   spc.methods.initiateChannelWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature).send(txnOptions)
   .on('confirmation', (confirmationNumber, receipt) => {
+    if(confirmationNumber > 0) return;
     addAlert("info", "Channel withdrawal initiated!","Wait for your partner's validation");
   })
   .on('error', (error, receipt) => {
@@ -940,6 +512,7 @@ async function validateWithdraw() {
   };
   spc.methods.updateWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature).send(txnOptions)
   .on('confirmation', (confirmationNumber, receipt) => {
+    if(confirmationNumber > 0) return;
     addAlert("success", "Channel withdrawn!","Your funds are back to your account");
   })
   .on('error', (error, receipt) => {
@@ -968,6 +541,7 @@ async function closeChannel() {
   };
   spc.methods.closeChannel(channelId).send(txnOptions)
   .on('confirmation', (confirmationNumber, receipt) => {
+    if(confirmationNumber > 0) return;
     addAlert("success", "Channel withdrawn!"," Your funds are back to your account.");
   })
   .on('error', (error, receipt) => {
@@ -975,6 +549,33 @@ async function closeChannel() {
     console.error(error);
     console.log(receipt);
   });
+}
+
+async function fetchContracts() {
+	const addresssesUrl = "../contract_addresses.json";
+	const spcAbiUrl = "../abi/spc.json";
+	const signVeriAbiUrl = "../abi/signverification.json";
+
+	let data = await fetch(addresssesUrl);
+  const addresses = await data.json();
+	console.log(addresses);
+
+	let currentPort = window.location.host;
+  currentPort = parseInt(currentPort.slice(-4));
+	if(currentPort < 8100) {
+		SIGVERI_CONTRACT_ADDRESS = addresses.sigveri[0];
+		SPC_CONTRACT_ADDRESS = addresses.spc[0];
+	} else {
+		SIGVERI_CONTRACT_ADDRESS = addresses.sigveri[1];
+		SPC_CONTRACT_ADDRESS = addresses.spc[1];
+	}
+
+	data = await fetch(spcAbiUrl);
+	SPC_CONTRACT_ABI = await data.json();
+
+	data = await fetch(signVeriAbiUrl);
+	SIGVERI_CONTRACT_ABI = await data.json();
+	loadContracts();
 }
 
 setTimeout(connectWallet, 500);

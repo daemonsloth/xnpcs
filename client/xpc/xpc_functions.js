@@ -1,370 +1,11 @@
 const NULL_ACC = "No Wallet Connected";
 let activeAccount = NULL_ACC;
-let XPC_CONTRACT_ADDRESS = "0x92C5783aC99b73F4619db59442304426ade4cfDf"; // by default connects to ganache one
-let currentPort = window.location.host;
-currentPort = currentPort.slice(-4);
-if(currentPort == "8080") {
-  XPC_CONTRACT_ADDRESS = "0x0DafC866B427D7Cbc4cd2FD3428e90295Aa0bAe5"; // ganache one
-} else if(currentPort == "8181") {
-  XPC_CONTRACT_ADDRESS = "0x7393d888894134B2B45e633a9B432995053A1a63"; // ganache two
-}
-const XPC_CONTRACT_ABI = [
-	{
-		"inputs": [
-			{
-				"internalType": "address",
-				"name": "ethRelayAddress",
-				"type": "address"
-			}
-		],
-		"stateMutability": "nonpayable",
-		"type": "constructor"
-	},
-	{
-		"anonymous": false,
-		"inputs": [
-			{
-				"indexed": false,
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			}
-		],
-		"name": "channelInitiation",
-		"type": "event"
-	},
-	{
-		"inputs": [],
-		"name": "deleteAllChannels",
-		"outputs": [],
-		"stateMutability": "nonpayable",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			}
-		],
-		"name": "fundChannel",
-		"outputs": [],
-		"stateMutability": "payable",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "address",
-				"name": "a1",
-				"type": "address"
-			},
-			{
-				"internalType": "address",
-				"name": "a2",
-				"type": "address"
-			},
-			{
-				"internalType": "address",
-				"name": "b1",
-				"type": "address"
-			},
-			{
-				"internalType": "address",
-				"name": "b2",
-				"type": "address"
-			},
-			{
-				"internalType": "address",
-				"name": "a_signer",
-				"type": "address"
-			},
-			{
-				"internalType": "address",
-				"name": "b_signer",
-				"type": "address"
-			},
-			{
-				"internalType": "uint256",
-				"name": "requestedChannelId",
-				"type": "uint256"
-			}
-		],
-		"name": "initiateChannel",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "nonpayable",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "address",
-				"name": "_otherXpcAddress",
-				"type": "address"
-			}
-		],
-		"name": "setOtherXpcContractAddress",
-		"outputs": [],
-		"stateMutability": "nonpayable",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			},
-			{
-				"internalType": "address",
-				"name": "addr",
-				"type": "address"
-			}
-		],
-		"name": "getBalance",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
-		"inputs": [
-			{
-				"internalType": "uint256",
-				"name": "channelId",
-				"type": "uint256"
-			}
-		],
-		"name": "getChannelState",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
-		"inputs": [],
-		"name": "isOtherXpcAddressSet",
-		"outputs": [
-			{
-				"internalType": "bool",
-				"name": "",
-				"type": "bool"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
-		"inputs": [],
-		"name": "relayVerifier",
-		"outputs": [
-			{
-				"internalType": "contract EthrelayInterface",
-				"name": "",
-				"type": "address"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
-		"inputs": [],
-		"name": "signVerifier",
-		"outputs": [
-			{
-				"internalType": "contract signVerification",
-				"name": "",
-				"type": "address"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	},
-	{
-		"inputs": [],
-		"name": "totalChannels",
-		"outputs": [
-			{
-				"internalType": "uint256",
-				"name": "",
-				"type": "uint256"
-			}
-		],
-		"stateMutability": "view",
-		"type": "function"
-	}
-];
-const SIGVERI_CONTRACT_ADDRESS = "0x330E6c29060ECFa369370D7153865BbFb8e33564";
-const SIGVERI_CONTRACT_ABI = [
-  {
-    "inputs": [
-      {
-        "internalType": "bytes32",
-        "name": "_messageHash",
-        "type": "bytes32"
-      }
-    ],
-    "name": "getEthSignedMessageHash",
-    "outputs": [
-      {
-        "internalType": "bytes32",
-        "name": "",
-        "type": "bytes32"
-      }
-    ],
-    "stateMutability": "pure",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "channelId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "bal_a",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "bal_b",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "_nonce",
-        "type": "uint256"
-      }
-    ],
-    "name": "getMessageHash",
-    "outputs": [
-      {
-        "internalType": "bytes32",
-        "name": "",
-        "type": "bytes32"
-      }
-    ],
-    "stateMutability": "pure",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "bytes32",
-        "name": "_ethSignedMessageHash",
-        "type": "bytes32"
-      },
-      {
-        "internalType": "bytes",
-        "name": "_signature",
-        "type": "bytes"
-      }
-    ],
-    "name": "recoverSigner",
-    "outputs": [
-      {
-        "internalType": "address",
-        "name": "",
-        "type": "address"
-      }
-    ],
-    "stateMutability": "pure",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "bytes",
-        "name": "sig",
-        "type": "bytes"
-      }
-    ],
-    "name": "splitSignature",
-    "outputs": [
-      {
-        "internalType": "bytes32",
-        "name": "r",
-        "type": "bytes32"
-      },
-      {
-        "internalType": "bytes32",
-        "name": "s",
-        "type": "bytes32"
-      },
-      {
-        "internalType": "uint8",
-        "name": "v",
-        "type": "uint8"
-      }
-    ],
-    "stateMutability": "pure",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_signer",
-        "type": "address"
-      },
-      {
-        "internalType": "uint256",
-        "name": "channelId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "bal_a",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "bal_b",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "_nonce",
-        "type": "uint256"
-      },
-      {
-        "internalType": "bytes",
-        "name": "signature",
-        "type": "bytes"
-      }
-    ],
-    "name": "verify",
-    "outputs": [
-      {
-        "internalType": "bool",
-        "name": "",
-        "type": "bool"
-      }
-    ],
-    "stateMutability": "pure",
-    "type": "function"
-  }
-];
-let xpc, sigveri;
+let XPC_CONTRACT_ADDRESS = ""; // by default connects to ganache one
+let XPC_CONTRACT_ABI = [];
+let SIGVERI_CONTRACT_ADDRESS = "";
+let SIGVERI_CONTRACT_ABI = [];
+let xpc, sigveri, ethrelay;
+let ETHRELAY_CONTRACT_ABI, ETHRELAY_CONTRACT_ADDRESS;
 
 function connectWallet() {
   ethereum.enable()
@@ -378,7 +19,7 @@ function connectWallet() {
       connectButton.innerHTML = "Connected to Wallet";
       connectButton.disabled = true;
       updateUIforAccountStatus();
-      getContracts();
+      await fetchContracts();
       if(localStorage[activeAccount + "xpc"]) refreshChannels();
     } else return false;
   })
@@ -388,9 +29,10 @@ function connectWallet() {
   });
 }
 
-function getContracts() {
+function loadContracts() {
   xpc = new web3.eth.Contract(XPC_CONTRACT_ABI, XPC_CONTRACT_ADDRESS);
   sigveri = new web3.eth.Contract(SIGVERI_CONTRACT_ABI, SIGVERI_CONTRACT_ADDRESS);
+  ethrelay = new web3.eth.Contract(ETHRELAY_CONTRACT_ABI, ETHRELAY_CONTRACT_ADDRESS);
 }
 
 function isWalletConnected() {
@@ -433,23 +75,26 @@ async function requestInitiation(friend) {
 
 
 function getMyCurrency() {
-  currentPort = currentPort.slice(-4);
-  if(currentPort == "8080") {
-    return "ETH";
-  } else if(currentPort == "8181") {
-    return "CTH";
-  }
+  let currentPort = window.location.host;
+  currentPort = parseInt(currentPort.slice(-4));
+	if(currentPort < 8100) {
+		return "ETH";
+	} else {
+		return "CTH";
+	}
 }
 
 function getTheirCurrency() {
-  currentPort = currentPort.slice(-4);
-  if(currentPort == "8080") {
-    return "CTH";
-  } else if(currentPort == "8181") {
-    return "ETH";
-  }
+  let currentPort = window.location.host;
+  currentPort = parseInt(currentPort.slice(-4));
+	if(currentPort < 8100) {
+		return "CTH";
+	} else {
+		return "ETH";
+	}
 }
 
+const totalChannelLists = 3;
 async function refreshChannels() {
   const table = document.querySelector("#channelTableBody");
   table.innerHTML = "";
@@ -465,14 +110,12 @@ async function refreshChannels() {
     return;
   }
   
-  const chList_1 = document.querySelector("#chlist_1");
-  chList_1.innerHTML = "";
-  
-  const chList_2 = document.querySelector("#chlist_2");
-  chList_2.innerHTML = "";
-
-  const chList_3 = document.querySelector("#chlist_3");
-  chList_3.innerHTML = "";
+  const chList = [];
+  for(let i=1; i<=totalChannelLists; i++) {
+    const currList = document.querySelector("#chlist_"+i);
+    currList.innerHTML = "";
+    chList.push(currList);
+  }
 
   const toDelete = [];
 
@@ -485,23 +128,15 @@ async function refreshChannels() {
       }
 
       const offChainChannelData = channelMap[channelId];
-      
-      const option1 = document.createElement("option"); // updating selection lists
-      option1.text = channelId;
-      chList_1.add(option1);
 
-      const option2 = document.createElement("option"); // updating selection lists
-      option2.text = channelId;
-      chList_2.add(option2);
-
-      const option3 = document.createElement("option"); // updating selection lists
-      option3.text = channelId;
-      chList_3.add(option3);
+      for(let i=0; i<totalChannelLists; i++) {
+        const option = document.createElement("option"); // updating selection lists
+        option.text = channelId;
+        chList[i].add(option); 
+      }
       
       let myAddr = activeAccount;
       let partnerThere, myThere, partnerHere;
-
-      // const offChainChannelData = getLocalStorage()[activeAccount]
 
       const {a1, a2, b1, b2} = offChainChannelData;
 
@@ -574,39 +209,25 @@ async function refreshChannels() {
     delete channelMap[id];
     anyDeleted = true;
   }
-  if(anyDeleted) { // VERYYYYY UGLY WAY TO DO IT.. PLEASE FIX IT!!!
+  if(anyDeleted) { 
     localStorage.setItem(activeAccount, JSON.stringify(channelMap));
     if(Object.keys(channelMap).length == 0) {
       localStorage.removeItem(activeAccount);
-
-      const chList_1 = document.querySelector("#chlist_1");
-      chList_1.innerHTML = "";
       
-      const chList_2 = document.querySelector("#chlist_2");
-      chList_2.innerHTML = "";
-
-      const chList_3 = document.querySelector("#chlist_3");
-      chList_3.innerHTML = "";
-
-      const nochan = "No Channels";
-
-      const option1 = document.createElement("option"); // updating selection lists
-      option1.text = nochan;
-      chList_1.add(option1);
-
-      const option2 = document.createElement("option"); // updating selection lists
-      option2.text = nochan;
-      chList_2.add(option2);
-
-      const option3 = document.createElement("option"); // updating selection lists
-      option3.text = nochan;
-      chList_3.add(option3);
+      for(let i=1; i<=totalChannelLists; i++) {
+        const chList = document.querySelector("#chlist_"+i);
+        chList.innerHTML = "";
+        const option = document.createElement("option");
+        option.text = "No Channels";
+        chList.add(option);
+      }
     }
   }
 }
 
+// builds a merkle proof from transaction hash
 async function buildProof(txHash) {
-  // console.log('proving for: ' + txHash);
+  console.log('building merkle proof for: ' + txHash);
   const tx = await web3.eth.getTransaction(txHash);
   const block = await web3.eth.getBlock(tx.blockNumber);
 
@@ -620,27 +241,17 @@ async function buildProof(txHash) {
     const path = toBuffer((RLP.encode(txIndex)));
     await trie.put(path, rlpEncodedTxn);
   }
-
   const txReceipt = await web3.eth.getTransactionReceipt(txHash);
-
-  //const rlpHeader = createRLPHeader(block);
   
   let rlpTxn = createRLPTransaction(tx);
   let path = toBuffer((RLP.encode(txReceipt.transactionIndex)));
-  let nodes = await Trie.createProof(trie, toBuffer(RLP.encode(0)));
+  let nodes = await Trie.createProof(trie, path);
   nodes = arrToBufArr(RLP.encode(nodes));
-
-  // console.log('------------');
-
-  // console.log(rlpHeader);
 
   rlpTxn = "0x" + rlpTxn.toString('hex'); // value
   path = "0x" + path.toString('hex'); // value
   nodes = "0x" + nodes.toString('hex'); // value
 
-  // console.log(rlpTxn);
-  // console.log(path);
-  // console.log(nodes);
 
   return {
     rlpTxn,
@@ -671,10 +282,27 @@ async function fundChannel() {
   };
   xpc.methods.fundChannel(channelId).send(txnOptions)
   .on('confirmation', async (confirmationNumber, receipt) => {
+    if(confirmationNumber > 0) return;
     addAlert("success", `Channel ID:${channelId}  funded!`,"Once you receive merkle proof from partner initiate verification");
     // send merkle proof to your friend
     const txnHash = receipt.transactionHash;
     const proof = await buildProof(txnHash);
+    const friend = document.querySelector("#peerlist_3").value;
+    const block = await web3.eth.getBlock(receipt.blockNumber);
+    let rlpHeader = createRLPHeader(block);
+    rlpHeader = '0x' + rlpHeader.toString('hex');
+    const message = {
+      type: "initFundVerify",
+      data: {
+        id: channelId,
+        proof: proof,
+        fundValue : fundValue,
+        myAddr: activeAccount,
+        header : rlpHeader,
+        myBlockHash: block.hash,
+      }
+    };
+    sendToPeer(friend, message);
   })
   .on('error', (error, receipt) => {
     addAlert("danger", "Channel funding failed!","Please refer to console logs..");
@@ -828,6 +456,7 @@ async function initiateWithdraw() {
   };
   spc.methods.initiateChannelWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature).send(txnOptions)
   .on('confirmation', (confirmationNumber, receipt) => {
+    if(confirmationNumber > 0) return;
     addAlert("info", "Channel withdrawal initiated!","Wait for your partner's validation");
   })
   .on('error', (error, receipt) => {
@@ -872,6 +501,7 @@ async function validateWithdraw() {
   };
   spc.methods.updateWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature).send(txnOptions)
   .on('confirmation', (confirmationNumber, receipt) => {
+    if(confirmationNumber > 0) return;
     addAlert("success", "Channel withdrawn!","Your funds are back to your account");
   })
   .on('error', (error, receipt) => {
@@ -899,6 +529,7 @@ async function closeChannel() {
   };
   spc.methods.closeChannel(channelId).send(txnOptions)
   .on('confirmation', (confirmationNumber, receipt) => {
+    if(confirmationNumber > 0) return;
     addAlert("success", "Channel withdrawn!"," Your funds are back to your account.");
   })
   .on('error', (error, receipt) => {
@@ -906,6 +537,40 @@ async function closeChannel() {
     console.error(error);
     console.log(receipt);
   });
+}
+
+async function fetchContracts() {
+	const addresssesUrl = "../contract_addresses.json";
+	const xpcAbiUrl = "../abi/xpc.json";
+	const signVeriAbiUrl = "../abi/signverification.json";
+  const ethrelayAbiUrl = "../abi/ethrelay.json";
+
+	let data = await fetch(addresssesUrl);
+  const addresses = await data.json();
+	console.log(addresses);
+
+	let currentPort = window.location.host;
+  currentPort = parseInt(currentPort.slice(-4));
+	if(currentPort < 8100) {
+		SIGVERI_CONTRACT_ADDRESS = addresses.sigveri[0];
+    XPC_CONTRACT_ADDRESS = addresses.xpc[0];
+    ETHRELAY_CONTRACT_ADDRESS = addresses.ethrelay[0];
+	} else {
+		SIGVERI_CONTRACT_ADDRESS = addresses.sigveri[1];
+    XPC_CONTRACT_ADDRESS = addresses.xpc[1];
+    ETHRELAY_CONTRACT_ADDRESS = addresses.ethrelay[1];
+	}
+
+	data = await fetch(xpcAbiUrl);
+  XPC_CONTRACT_ABI = await data.json();
+
+	data = await fetch(signVeriAbiUrl);
+	SIGVERI_CONTRACT_ABI = await data.json();
+
+  data = await fetch(ethrelayAbiUrl);
+  ETHRELAY_CONTRACT_ABI = await data.json();
+
+	loadContracts();
 }
 
 setTimeout(connectWallet, 500);

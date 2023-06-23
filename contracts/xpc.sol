@@ -88,15 +88,15 @@ contract xpc {
     ) public returns (uint) {
         uint channelId = requestedChannelId;
         Channel storage newChannel = channels[channelId];
-        require(newChannel.state == 0); // to make sure that requested channelID has never been used before
-        require(msg.sender == a1 || msg.sender == b2);
+        require(newChannel.state == 0, "channel state is not 0"); // to make sure that requested channelID has never been used before
+        require(msg.sender == a1 || msg.sender == b2, "invalid initiator");
         newChannel.id = channelId;
         newChannel.a1 = a1;
         newChannel.a2 = a2;
         newChannel.b1 = b1;
         newChannel.b2 = b2;
-        require(a_signer != address(0));
-        require(b_signer != address(0));
+        require(a_signer != address(0), "a_signer not valid");
+        require(b_signer != address(0), "b_signer not valid");
         newChannel.a_signer = a_signer;
         newChannel.b_signer = b_signer;
         newChannel.initiator = msg.sender;
@@ -124,14 +124,17 @@ contract xpc {
         uint channelId
     ) public payable {
         Channel storage currChannel = channels[channelId];
-        require(currChannel.state == 1); // to make sure it is just created
-        require(block.number <= currChannel.fundingBlockNumber + FUNDING_TIME); // it is within funding time
-        require(msg.sender == currChannel.initiator); // the one who initiates only gets to fund this channel directly
-        require(currChannel.balance[msg.sender] == 0); // to ensure it is not funded twice
+        require(currChannel.state <= 2 && currChannel.state > 0, "invalid state for funding"); // to make sure it is just created
+        require(block.number <= currChannel.fundingBlockNumber + FUNDING_TIME, "funding time expired"); // it is within funding time
+        require(msg.sender == currChannel.initiator, "invalid initiator"); // the one who initiates only gets to fund this channel directly
+        require(msg.value > 0, "funding amount should be non-zero");
+        require(currChannel.balance[msg.sender] == 0, "already funded"); // to ensure it is not funded twice
         currChannel.balance[msg.sender] = msg.value;
-        currChannel.state = 2;
+        currChannel.state++;
     }
 
+    // should be renamed to remote funding
+    event fundingVerification(uint channelId, uint proofResult);
     function verifyFunding(
         uint channelId,
         address partnerAddress,
@@ -142,18 +145,18 @@ contract xpc {
         bytes memory rlpEncodedTx,
         bytes memory path,
         bytes memory rlpEncodedNodes
-    ) public payable {
+    ) public payable returns(uint) {
         Channel storage currChannel = channels[channelId];
-        require(currChannel.state == 2);
-        require(msg.sender == currChannel.initiator);
+        require(currChannel.state <= 2 && currChannel.state > 0, "invalid state for remote funding");
+        require(msg.sender == currChannel.initiator, "invalid sender");
         if (currChannel.initiator == currChannel.a1) {
-            require(partnerAddress == currChannel.b2);
+            require(partnerAddress == currChannel.b2, "partner address is not correct");
         } else {
-            require(partnerAddress == currChannel.a1);
+            require(partnerAddress == currChannel.a1, "partner address ain't correct");
         }
 
         if(validateFundingTxnContent(channelId, amount, rlpEncodedTx) == false) {
-            revert();
+            revert("content validation failed");
         }
 
         uint proofResult = relayVerifier.verifyTransaction{value: msg.value}(
@@ -164,9 +167,11 @@ contract xpc {
             path,
             rlpEncodedNodes
         );
-        if (proofResult != 0) revert();
+        if (proofResult != 0) revert("proof failed");
         currChannel.balance[partnerAddress] = amount;
-        currChannel.state = 3; // this is the point where this particular channelId gets confirmed
+        currChannel.state++;
+        emit fundingVerification( channelId, proofResult);
+        return proofResult;
     }
 
     function validateFundingTxnContent(uint channelId, uint amount, bytes memory rlpTxn) private view

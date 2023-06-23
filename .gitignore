@@ -1,2 +1,4 @@
-ethrelay
 client_react
+client/abi
+node_modules
+signallingserver/test_client

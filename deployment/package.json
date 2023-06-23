@@ -4,13 +4,18 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "xpcdev": "node deploy_xpc.js xpc",
+    "xpc": "node deploy_xpc.js",
+    "spc": "node deploy_spc.js",
+    "all": "node deploy_spc.js ; node deploy_xpc.js"
   },
   "author": "Sid",
   "license": "ISC",
   "dependencies": {
     "chalk": "^4.1.2",
     "fs": "^0.0.1-security",
+    "merkle-patricia-tree": "^4.2.4",
     "solc": "^0.8.18",
     "web3": "^1.7.3"
   }
