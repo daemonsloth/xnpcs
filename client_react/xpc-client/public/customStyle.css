@@ -1,0 +1,101 @@
+html {
+  /* margin-left: 40px; */
+  /* background-color: rgb(56, 56, 56); */
+  /* color: rgb(207, 207, 207); */
+  /* font-family: sans-serif; */
+  height: 150%;
+  padding-bottom: 20px;
+}
+
+section {
+  /* height: 250px; */
+  margin-top: 30px;
+  margin-bottom: 30px;
+}
+
+#switch_button {
+  position: absolute;
+  top: 20px;
+  right: 40px;
+}
+
+.withdraw-btn {
+  margin-right: 10px;
+}
+
+
+/* .addressInput {
+  width: 350px;
+} */
+
+h2 {
+  margin-bottom: 30px;
+}
+
+.loader {
+  transition: 0.5s all;
+}
+
+#all_alerts {
+  transition: 0.5s all;
+}
+
+#bp_data {
+  width: 400px;
+  border: 1px solid #969696;
+  padding: 20px;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+
+.jumbotron {
+  margin: 0 !important;
+  padding-bottom: 22px !important;
+  padding-top: 25px !important;
+}
+
+a {
+  text-decoration: none;
+}
+
+a:visited {
+  color: inherit;
+}
+
+
+/* bootstrap fixes */
+
+.nav-link {
+  color: rgb(33, 33, 33);
+  /* margin: 0 10px 0 0; */
+  border: 1px solid rgb(205, 205, 205);
+  background-color: rgb(255, 255, 255);
+  border-radius: 0px !important;
+}
+.nav-link:hover {
+  color: var(--bs-btn-hover-color);
+  background-color: var(--bs-btn-hover-bg);
+  border-color: var(--bs-btn-hover-border-color);
+}
+
+.activeMenu li button {
+  color: var(--bs-btn-active-color) !important;
+  /* background-color: var(--bs-btn-hover-bg); */
+  background-color: var(--bs-btn-active-bg) !important;
+  border-color: var(--bs-btn-active-border-color) !important;
+}
+
+.btn {
+  border-radius: 100px;
+  margin-bottom: 20px;
+}
+
+.alert {
+  border-radius: 200px;
+}
+
+/* media queries */
+
+@media screen and (max-width: 700px) {
+  
+}
