@@ -55,6 +55,50 @@
   {
     "inputs": [
       {
+        "internalType": "uint256",
+        "name": "channelId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "a1",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "a2",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "b1",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "b2",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "_nonce",
+        "type": "uint256"
+      }
+    ],
+    "name": "getMessageHashXpc",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
         "internalType": "bytes32",
         "name": "_ethSignedMessageHash",
         "type": "bytes32"
@@ -139,6 +183,60 @@
       }
     ],
     "name": "verify",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_signer",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "channelId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "a1",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "a2",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "b1",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "b2",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "_nonce",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes",
+        "name": "signature",
+        "type": "bytes"
+      }
+    ],
+    "name": "verifyXpc",
     "outputs": [
       {
         "internalType": "bool",

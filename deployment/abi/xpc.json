@@ -62,6 +62,112 @@
     "type": "function"
   },
   {
+    "inputs": [
+      {
+        "internalType": "bytes",
+        "name": "input",
+        "type": "bytes"
+      }
+    ],
+    "name": "_decodePartialConfirmTransactionInput",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes",
+        "name": "input",
+        "type": "bytes"
+      }
+    ],
+    "name": "_decodeProposeWithdrawTxnInput",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "feeInWei",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes",
+        "name": "rlpHeader",
+        "type": "bytes"
+      },
+      {
+        "internalType": "uint8",
+        "name": "noOfConfirmations",
+        "type": "uint8"
+      },
+      {
+        "internalType": "bytes",
+        "name": "rlpEncodedTx",
+        "type": "bytes"
+      },
+      {
+        "internalType": "bytes",
+        "name": "path",
+        "type": "bytes"
+      },
+      {
+        "internalType": "bytes",
+        "name": "rlpEncodedNodes",
+        "type": "bytes"
+      },
+      {
+        "internalType": "uint256",
+        "name": "channelId",
+        "type": "uint256"
+      }
+    ],
+    "name": "confirmWithdraw",
+    "outputs": [],
+    "stateMutability": "payable",
+    "type": "function"
+  },
+  {
     "inputs": [],
     "name": "deleteAllChannels",
     "outputs": [],
@@ -197,6 +303,92 @@
       }
     ],
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "channelId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "feeInWei",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes",
+        "name": "rlpHeader",
+        "type": "bytes"
+      },
+      {
+        "internalType": "uint8",
+        "name": "noOfConfirmations",
+        "type": "uint8"
+      },
+      {
+        "internalType": "bytes",
+        "name": "rlpEncodedTx",
+        "type": "bytes"
+      },
+      {
+        "internalType": "bytes",
+        "name": "path",
+        "type": "bytes"
+      },
+      {
+        "internalType": "bytes",
+        "name": "rlpEncodedNodes",
+        "type": "bytes"
+      }
+    ],
+    "name": "partialConfirmWithdraw",
+    "outputs": [],
+    "stateMutability": "payable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "channelId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "a1b",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "a2b",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "b1b",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "b2b",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "nonce",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes",
+        "name": "signature",
+        "type": "bytes"
+      }
+    ],
+    "name": "proposeWithdraw",
+    "outputs": [],
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {

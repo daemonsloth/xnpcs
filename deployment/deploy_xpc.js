@@ -100,6 +100,9 @@ async function deployAll() {
   genesis[0] = await nodes[0].eth.getBlock(config.virtualGenesis[0]);
   genesis[1] = await nodes[1].eth.getBlock(config.virtualGenesis[1]);
 
+  log("Virtual Genesis-0:"+chalk.cyan.bold(config.virtualGenesis[0]));
+  log("Virtual Genesis-1:"+chalk.cyan.bold(config.virtualGenesis[1]));
+
   const ethrelayAddress = [];
 
   let args = [createRLPHeader(genesis[1]), genesis[1].totalDifficulty, ethashAddress[0]];

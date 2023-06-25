@@ -7,7 +7,7 @@ const log = console.log;
 async function deploySpc() {
   log(chalk.white.bgGray.bold(' SPC Deployment Script Running '));
   log(chalk.yellow('Compiling spc contract..'));
-  const sigVeriCompiled = compileContract('../contracts/signVerification.sol', 'signVerification');
+  compileContract('../contracts/signVerification.sol', 'signVerification'); // just compiling, because we need it's abi
   const spcCompiled = compileContract('../contracts/spc.sol', 'spc');
 
   const deployers = await getDeployers(nodes);

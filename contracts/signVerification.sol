@@ -9,12 +9,23 @@ contract signVerification {
         return keccak256(abi.encodePacked(channelId, bal_a, bal_b, _nonce));
     }
 
+    function getMessageHashXpc(uint channelId, uint a1, uint a2, uint b1, uint b2, uint _nonce) public pure returns (bytes32) {
+        return keccak256(abi.encodePacked(channelId, a1, a2, b1, b2, _nonce));
+    }
+
     function getEthSignedMessageHash(bytes32 _messageHash) public pure returns (bytes32) {
         return keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", _messageHash));
     }
 
     function verify(address _signer, uint channelId, uint bal_a, uint bal_b, uint _nonce, bytes memory signature) public pure returns (bool) {
         bytes32 messageHash = getMessageHash(channelId, bal_a, bal_b, _nonce);
+        bytes32 ethSignedMessageHash = getEthSignedMessageHash(messageHash);
+
+        return recoverSigner(ethSignedMessageHash, signature) == _signer;
+    }
+
+    function verifyXpc(address _signer, uint channelId, uint a1, uint a2, uint b1, uint b2, uint _nonce, bytes memory signature) public pure returns (bool) {
+        bytes32 messageHash = getMessageHashXpc(channelId, a1, a2, b1, b2, _nonce);
         bytes32 ethSignedMessageHash = getEthSignedMessageHash(messageHash);
 
         return recoverSigner(ethSignedMessageHash, signature) == _signer;

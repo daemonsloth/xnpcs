@@ -84,13 +84,15 @@ async function fetchChainStatus() {
  * @param {int} contractIndex to contract where you are pushing this block header
  */
 async function relayBlocks(nodeIndex, targetIndex) {
-  console.log(`Checking for new blocks on Network-${nodeIndex}.....`);
+  // console.log(`Checking for new blocks on Network-${nodeIndex}.....`);
   const blockNumFetched = await node[nodeIndex].eth.getBlockNumber();
   const latestBlockNumber = parseInt(BigInt(blockNumFetched).toString());
   const lastBlockItHas = lastBlockSentOf[nodeIndex];
 
   if(lastBlockItHas < latestBlockNumber) {
-    log(chalk.yellow.bold(`Found: for Network-${targetIndex} lastKnown:`+lastBlockItHas + ", but actualLast:"+latestBlockNumber));
+    console.log("---------------------------------------------------");
+    log(chalk.yellow(`Found new block from Network-${nodeIndex} lastKnown:`+lastBlockItHas + ", but actualLast:"+latestBlockNumber));
+    log(chalk.cyan('relaying..'));
     const newBlocks = [];
     const lastBlockNumberToAdd = Math.min(latestBlockNumber, lastBlockItHas+10);
     for(let i=lastBlockItHas+1; i<=lastBlockNumberToAdd; i++) {
@@ -103,10 +105,12 @@ async function relayBlocks(nodeIndex, targetIndex) {
       gasLimit: 2996839,
       gasPrice: 20000000000
     };
-    ethrelay[targetIndex].methods.submitBlockBatch(arrToBufArr(RLP.encode(bufArrToArr(newBlocks)))).send(txnOptions);
+    ethrelay[targetIndex].methods.submitBlockBatch(arrToBufArr(RLP.encode(bufArrToArr(newBlocks)))).send(txnOptions).on("error", err => {
+      console.log(err);
+    });
     lastBlockSentOf[nodeIndex] = lastBlockNumberToAdd;
   } else {
-    log(chalk.cyan(`This network is up to date. Last header sent to Network-${targetIndex}: ${lastBlockItHas}`));
+    // log(chalk.cyan(`This network is up to date. Last header sent to Network-${targetIndex}: ${lastBlockItHas}`));
   }
 }
 
@@ -118,12 +122,12 @@ async function main() {
   await depositStake();
   await fetchChainStatus();
   while(true) {
-    console.log("---------------------------------------------------");
+    // console.log("---------------------------------------------------");
     await relayBlocks(1, 0);
-    await setTimeout(1000);
-    console.log("---------------------------------------------------");
+    await setTimeout(500);
+    // console.log("---------------------------------------------------");
     await relayBlocks(0, 1);
-    await setTimeout(1000);
+    await setTimeout(500);
   }
 }
 

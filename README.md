@@ -13,7 +13,7 @@ You need to have the following tools installed:
 
 *For development and testing purposes, running it with Ganache is recommended. Following Setup guide focuses on running this project locally with Ganache.*
 
-### Initializing XPC
+### Initializing XPC Repository
 For loading this project into your machine, you will need to install dependencies after cloning the repository. Follow commands as shown below:
 ```
 git clone git@github.com:savvysiddharth/xpc.git
@@ -23,7 +23,7 @@ sh install_dependencies.sh
 
 ### Initial Setup
 
-Start two different blockchain network. This can be achieved by starting up two instances of Ganache on different ports. 
+Start two different blockchain network. This can be achieved by starting up two instances of Ganache on different ports.
 
 > Note: This project is tested with `Ganache 2.7.1` with Petersberg hard fork.
 > Automine on Ganache must be disabled.
@@ -32,13 +32,13 @@ Modify `deployment/config.json` according to addresses of your Ganache instance.
 
 ```json
 {
-	"addresses": [
-		"http://127.0.0.1:<PORT-OF-FIRST-BLOCKCHAIN-NODE>",
-		"http://127.0.0.1:<PORT-OF-SECOND-BLOCKCHAIN-NODE>"
-	],
-	"virtualGenesis" : [
-		0,
-		0
-	]
+  "addresses": [
+    "http://127.0.0.1:<PORT-OF-FIRST-BLOCKCHAIN-NODE>",
+    "http://127.0.0.1:<PORT-OF-SECOND-BLOCKCHAIN-NODE>"
+  ],
+  "virtualGenesis" : [
+    0,
+    0
+  ]
 }
 ```

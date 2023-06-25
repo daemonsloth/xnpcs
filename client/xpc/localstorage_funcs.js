@@ -73,9 +73,10 @@ function resetLocalStateNonce(channelId) {
 }
 
 function deleteChannelFromLocal(channelId) {
-  const channelMap = JSON.parse(localStorage[activeAccount]);
+  const keyVal = activeAccount+"xpc";
+  const channelMap = JSON.parse(localStorage[keyVal]);
   console.log(channelMap);
   delete channelMap[channelId];
   console.log(channelMap);
-  localStorage.setItem(activeAccount, JSON.stringify(channelMap));
+  localStorage.setItem(keyVal, JSON.stringify(channelMap));
 }

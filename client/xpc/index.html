@@ -27,11 +27,11 @@
     <div class="container">
       <h1 class="display-4">XPC Client</h1>
       <p class="lead"><span class="badge badge-text-bg">Mode : XPC</span> interface for cross-chain payment channels</p>
-      <button class="btn btn-secondary" id="conwall" onclick="connectWallet()">Connect Wallet</button>
+      <button id="conwall" class="btn btn-secondary" onclick="connectWallet()">Connect Wallet</button>
       <button id="switch_button" class="btn btn-light" onclick="window.location.pathname = '/spc';">
         Switch to SPC
       </button>
-      <br>
+      <!-- <br> -->
       Active Wallet Address : <span id="myAddrText">No Wallet Connected</span>
       <br> <br>
       Active Username : <span id="uname_show">No Username</span>
@@ -60,7 +60,7 @@
         </button>
       </li>
       <li class="nav-item" role="presentation">
-        <button class="nav-link btn btn-secondary active" data-bs-toggle="tab" data-bs-target="#fund-tab-pane" type="button" role="tab">
+        <button class="nav-link btn btn-secondary" data-bs-toggle="tab" data-bs-target="#fund-tab-pane" type="button" role="tab">
           Fund Channel
         </button>
       </li>
@@ -71,7 +71,7 @@
       </li>
       <li class="nav-item" role="presentation">
         <!-- style="border-radius: 20px 0 0 20px;" -->
-        <button class="nav-link btn btn-secondary" id="disabled-tab" data-bs-toggle="tab" data-bs-target="#withdraw-tab-pane" type="button" role="tab">
+        <button class="nav-link btn btn-secondary active" id="disabled-tab" data-bs-toggle="tab" data-bs-target="#withdraw-tab-pane" type="button" role="tab">
           Withdraw
         </button>
       </li>
@@ -149,7 +149,7 @@
         </section>
       </div>
      
-      <div class="tab-pane fade show active" id="fund-tab-pane" role="tabpanel" tabindex="0">
+      <div class="tab-pane fade" id="fund-tab-pane" role="tabpanel" tabindex="0">
         <section>
           <h2>Add funds to your channel</h2>
           <div>
@@ -171,8 +171,8 @@
                 <span class="input-group-text" id="basic-addon2">ETH</span>
               </div>
               <br>
-              <button type="submit" class="btn btn-secondary btn-right-margin" onclick="fundChannel()">Fund Channel</button>
-              <button type="submit" class="btn btn-secondary btn-right-margin" onclick="verifyFunds()">Verify Funds from Partner</button>
+              <button type="submit" class="btn btn-secondary btn-right-margin" onclick="fundChannel()">Fund Channel and Send Merkle Proof</button>
+              <!-- <button type="submit" class="btn btn-secondary btn-right-margin" onclick="verifyFunds()">Verify Funds from Partner</button> -->
             </form>
           </div>
         </section>
@@ -180,7 +180,7 @@
       
       <div class="tab-pane fade" id="offchain-tab-pane" role="tabpanel" tabindex="0">
         <section>
-          <h2>Offchain Balance Proof</h2>
+          <h2>Offchain Transactions</h2>
           <div>
             <form onsubmit="return false">
               <!-- <select class="form-select" id="peerlist_2">
@@ -199,11 +199,19 @@
                 </select>
               </div>
               <div class="input-group mb-2">
-                <input id="transferInput" type="number" min="0.000001" step="0.000001" class="form-control" placeholder="Amount" required>
-                <span class="input-group-text">ETH</span>
+                <input id="transferInput1" type="number" min="0.000000" step="0.000001" class="form-control" 
+                      value="0"
+                      placeholder="Amount to send in your currency" required>
+                <span class="input-group-text">YourETH</span>
+              </div>
+              <div class="input-group mb-2">
+                <input id="transferInput2" type="number" min="0.000000" step="0.000001" class="form-control" 
+                      value="0"
+                      placeholder="Amount to send in remote currency" required>
+                <span class="input-group-text">RemoteETH</span>
               </div>
               <br>
-              <button type="submit" class="btn btn-secondary" onclick="generateProof()">
+              <button type="submit" class="btn btn-secondary" onclick="performOffchainTransaction()">
                 Send Offchain Transaction
               </button>
             </form>
@@ -212,7 +220,7 @@
         </section>
       </div>
 
-      <div class="tab-pane fade" id="withdraw-tab-pane" role="tabpanel" tabindex="0">
+      <div class="tab-pane fade show active" id="withdraw-tab-pane" role="tabpanel" tabindex="0">
         <section>
           <h2>Withdraw Channel</h2>
           <div class="input-group mb-3">

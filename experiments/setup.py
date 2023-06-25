@@ -14,8 +14,22 @@ def startInstances():
   # add checks whether two instances are already open
 
   print("Attempting to start instances..")
-  os.system('ganache-cli --database.dbPath ./node1/ --wallet.mnemonic "wet warm deer pulp mail trust thing pizza reform tenant merry visit" -p 3245 -D >>instances')
-  os.system('ganache-cli --database.dbPath ./node2/ --wallet.mnemonic "tobacco robust clown grace secret ethics list protect sign cross unable aware" -p 5234 -D >>instances')
+  os.system('''ganache-cli 
+              --database.dbPath ./node0/ 
+              --wallet.mnemonic "obey brick garage helmet chair innocent crowd upon kidney thought steak office" 
+              -p 7545 
+              -b 15
+              --miner.difficulty 1
+              -k petersburg
+              -D >>instances''')
+  os.system('''ganache-cli 
+              --database.dbPath ./node1/ 
+              --wallet.mnemonic "tobacco robust clown grace secret ethics list protect sign cross unable aware" 
+              -p 6545 
+              -b 15
+              --miner.difficulty 1
+              -k petersburg
+              -D >>instances''')
   displayInstances()
 
 def stopInstances():

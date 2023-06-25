@@ -196,8 +196,7 @@ function handlePeerMessage(message, conn) {
   else if (type == "acceptChannel") handlePeerAcceptChannel(message.data, conn);
   else if (type == "channelEstablished")
     handlePeerChannelEstablished(message.data, conn);
-  else if (type == "initFundVerify")
-    handlePeerDoFundVerify(message.data, conn);
+  else if (type == "initFundVerify") handlePeerDoFundVerify(message.data, conn);
   else if (type == "sendTxn") handlePeerSendTxn(message.data, conn);
   else if (type == "acceptTxn") handlePeerAcceptTxn(message.data);
 }
@@ -218,7 +217,7 @@ async function handlePeerWantToInit(data, conn) {
   setLocalStorageKeyValue(
     activeAccount,
     channelId,
-    "partnerSinger",
+    "partnerSigner",
     data.mySigner
   );
   setLocalStorageKeyValue(activeAccount, channelId, "a1", data.a1);
@@ -252,8 +251,8 @@ async function handlePeerWantToInit(data, conn) {
       gasPrice: 20000000000,
     })
     .on("confirmation", (confirmationNumber, receipt) => {
-      console.log("here",confirmationNumber);
-      if(confirmationNumber > 0) return;
+      console.log("here", confirmationNumber);
+      if (confirmationNumber > 0) return;
       const message = {
         type: "acceptChannel",
         data: {
@@ -325,7 +324,7 @@ async function handlePeerAcceptChannel(data, conn) {
       gasPrice: 20000000000,
     })
     .on("confirmation", (confirmationNumber, receipt) => {
-      if(confirmationNumber > 0) return;
+      if (confirmationNumber > 0) return;
       addAlert(
         "success",
         `Channel ID: ${channelId} established`,
@@ -359,7 +358,7 @@ function handlePeerChannelEstablished(data, conn) {
 }
 
 function sleep(delay) {
-  return new Promise((resolve) => setTimeout(resolve, delay))
+  return new Promise((resolve) => setTimeout(resolve, delay));
 }
 
 // uint channelId,
@@ -378,12 +377,16 @@ async function handlePeerDoFundVerify(data, conn) {
   const partnerAddr = data.myAddr;
   const header = data.header;
   const remoteBlockHash = data.myBlockHash;
-  addAlert("info", `Channel ID:${channelId} funding proof recieved`, 'Verifying...');
+  addAlert(
+    "info",
+    `Channel ID:${channelId} funding proof recieved`,
+    "Verifying..."
+  );
   console.log("merkle proof received..");
   let numWaitSecs = 0;
   let blockNumber = 0;
-  while(blockNumber == 0) {
-    if(numWaitSecs > 60) {
+  while (blockNumber == 0) {
+    if (numWaitSecs > 120) {
       console.log("Remote block not available in the ethrelay..");
       return;
     }
@@ -404,60 +407,68 @@ async function handlePeerDoFundVerify(data, conn) {
     value: 2,
   };
   await xpc.methods
-    .verifyFunding(channelId, partnerAddr, amount, 2, header, 0, proof.rlpTxn, proof.path, proof.nodes)
+    .verifyFunding(
+      channelId,
+      partnerAddr,
+      amount,
+      2,
+      header,
+      0,
+      proof.rlpTxn,
+      proof.path,
+      proof.nodes
+    )
     .send(txnOptions)
     .on("confirmation", (confirmationNumber, rcpt) => {
-      if(confirmationNumber > 0) return;
-      addAlert("success",`Channel ID:${channelId} Verification of partner's proof successful!`, "Make sure you have funded too.");
+      if (confirmationNumber > 0) return;
+      addAlert(
+        "success",
+        `Channel ID:${channelId} Verification of partner's proof successful!`,
+        "Make sure you have funded too."
+      );
       console.log("merkle proof verified on-chain");
     })
-    .on("error", err => {
+    .on("error", (err) => {
       console.log(err);
     });
 }
 
 async function handlePeerSendTxn(data, conn) {
+  console.log("received off-chain tranasaction");
   const channelId = data.id;
   const nonce = data.nonce;
-  const myBal = data.partnerBal;
-  const partnerBal = data.myBal;
+  const a1b = data.a1b;
+  const a2b = data.a2b;
+  const b1b = data.b1b;
+  const b2b = data.b2b;
   const partnerSignature = data.mySignature;
   updateLocalBalance(
     activeAccount,
     channelId,
-    myBal,
-    partnerBal,
+    a1b,
+    a2b,
+    b1b,
+    b2b,
     nonce,
     partnerSignature
   );
 
-  const onChainChannelData = await spc.methods.channels(channelId).call();
-  const a = onChainChannelData.a;
-  const b = onChainChannelData.b;
-  let bal_a, bal_b;
-  if (activeAccount == a.toLowerCase()) {
-    bal_a = myBal;
-    bal_b = partnerBal;
-  } else {
-    bal_a = partnerBal;
-    bal_b = myBal;
-  }
-
   const bpHash = await sigveri.methods
-    .getMessageHash(channelId, bal_a, bal_b, nonce)
+    .getMessageHashXpc(channelId, a1b, a2b, b1b, b2b, nonce)
     .call();
   console.log("signing:", bpHash);
-  const pk = getLocalStorageKeyValue(activeAccount, channelId, "mySignerKey");
-  const signature = web3.eth.accounts.sign(bpHash, pk).signature;
+  const sk = getLocalStorageKeyValue(activeAccount, channelId, "mySignerKey");
+  const signature = web3.eth.accounts.sign(bpHash, sk).signature;
 
-  const transferValue = data.transferValue;
-  const tval = parseFloat(Web3.utils.fromWei(transferValue, "ether")).toFixed(
-    6
-  );
+  const transferValue1 = data.transferValueRemote;
+  const transferValue2 = data.transferValueMy;
+  const tval1 = parseFloat(Web3.utils.fromWei(transferValue1, "ether")).toFixed(6);
+  const tval2 = parseFloat(Web3.utils.fromWei(transferValue2, "ether")).toFixed(6);
   addAlert(
     "success",
-    `Offchain Transaction Received: ${tval} ETH`,
-    " Check your channel state"
+    `Offchain Transaction Received: `+
+    `${tval1} ${getMyCurrency()}; ${tval2} ${getTheirCurrency()}`,
+    ''
   );
 
   const message = {
@@ -480,11 +491,13 @@ function handlePeerAcceptTxn(data) {
     "partnerSignature",
     partnerSignature
   );
+  console.log('partner signature received');
 }
 
 // Quick setup - automatically creates and connects two peers
 // Only for development/testing purposes
 async function quickSetup() {
+  window.scrollBy(0, 210);
   let tempname, tempfriend;
   let currentPort = window.location.host;
   currentPort = currentPort.slice(-4);
@@ -501,4 +514,4 @@ async function quickSetup() {
   if (currentPort == "8181") connectPeer(tempfriend);
 }
 
-// quickSetup();
+quickSetup();

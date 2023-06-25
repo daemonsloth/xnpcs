@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "xpcdev": "node deploy_xpc.js xpc",
+    "xpconly": "node deploy_xpc.js xpc",
     "xpc": "node deploy_xpc.js",
     "spc": "node deploy_spc.js",
     "all": "node deploy_spc.js ; node deploy_xpc.js"

@@ -6,12 +6,73 @@ const Trie = require('merkle-patricia-tree').BaseTrie;
 const RLP = require('rlp');
 const { arrToBufArr } = require('ethereumjs-util');
 const { setTimeout } = require('node:timers/promises');
+const log = console.log;
 
 const xpcAbi = require('./abi/xpc.json');
 const ethrelayAbi = require('./abi/ethrelay.json');
+const spcAbi = require('./abi/spc.json');
 
+const spcAddress = storedAddresses.spc;
 const xpcAddress = storedAddresses.xpc;
 const ethrelayAddress = storedAddresses.ethrelay;
+
+const FUND_VALUE = "1100000000000000"; // amount of wei to fund
+
+async function getSpcPartners(nodes) {
+  const partners = [];
+  const accounts = await nodes[0].eth.getAccounts();
+  partners.push(accounts[0]);
+  partners.push(accounts[1]);
+  return partners;
+}
+
+async function playSpcChannel() {
+  log(chalk.bgGrey.white.bold(" TESTING SPC "));
+  const stime = performance.now();
+  const acc = await getSpcPartners(nodes);
+  const a = acc[0];
+  const b = acc[1];
+
+  const spc = new nodes[0].eth.Contract(spcAbi, spcAddress[0]);
+
+  console.log("initiating channel...");
+  const chInit = await spc.methods.initiateChannel(b).send({
+    from: a,
+    gasLimit: 400000,
+    gasPrice: 20000000000,
+  });
+  const init_time = performance.now();
+  console.log("channel initiated");
+
+  const chId = chInit.events.channelInitiation.returnValues.channelId;
+
+  console.log("user 1 funding..");
+  const fund1 = spc.methods.fundChannel(chId, a).send({
+    from: a,
+    gasLimit: 1000000,
+    gasPrice: 20000000000,
+    value: FUND_VALUE,
+  });
+
+  console.log("user 2 funding..");
+  const fund2 = spc.methods.fundChannel(chId, b).send({
+    from: b,
+    gasLimit: 1000000,
+    gasPrice: 20000000000,
+    value: FUND_VALUE,
+  });
+
+  await fund1;
+  await fund2;
+  const fund_time = performance.now();
+  
+  const init_duration = (init_time - stime) / 1000;
+  const fund_duration = (fund_time - init_time) / 1000;
+  const total_duration = (fund_time - stime) / 1000;
+  log(chalk.green(`spc init time: ${init_duration} seconds`));
+  log(chalk.green(`spc self funding time: ${fund_duration} seconds`));
+  log(chalk.greenBright(`spc final funding time: ${total_duration} seconds`));
+}
 
 async function buildProof(txHash, web3) {
   const tx = await web3.eth.getTransaction(txHash);
@@ -23,7 +84,7 @@ async function buildProof(txHash, web3) {
     const rlpEncodedTxn = createRLPTransaction(currTxn);
     const txReceipt = await web3.eth.getTransactionReceipt(txns[i]);
     const txIndex = txReceipt.transactionIndex;
-    const path = Buffer.from((RLP.encode(i)));
+    const path = Buffer.from((RLP.encode(txIndex)));
     await trie.put(path, rlpEncodedTxn);
   }
   const rlpHeader = createRLPHeader(block);
@@ -44,7 +105,7 @@ async function buildProof(txHash, web3) {
   };
 }
 
-async function getPartners(nodes) {
+async function getXpcPartners(nodes) {
   const partners = [[], []];
   const accounts1 = await nodes[0].eth.getAccounts();
   const accounts2 = await nodes[1].eth.getAccounts();
@@ -54,9 +115,39 @@ async function getPartners(nodes) {
   return partners;
 }
 
-async function playXpcChannel() {
+async function waitForBlockHeaderAndVerify(verifier, partner, chId, ethrelay, xpc, proof) {
+  let numWaitSecs = 0;
+  let blockNumber = 0;
+  while(blockNumber == 0) {
+    // console.log("Waiting for the header to arrive..");
+    if(numWaitSecs > 60) {
+      log(chalk.red("Remote block not available in the ethrelay even after waiting for 1 minute.."));
+      return;
+    }
+    const data = await ethrelay.methods.getHeader(proof.blockHash).call();
+    blockNumber = data.blockNumber;
+    if(blockNumber != 0) console.log('found:', blockNumber);
+    if(blockNumber == 0) await setTimeout(1000); // wait for 1 second before polling again
+    numWaitSecs++;
+  }
 
-  const acc = await getPartners(nodes);
+  console.log("user verifying..");
+  const fundveri = xpc.methods.verifyFunding(
+    chId, partner, FUND_VALUE, 2, proof.rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes
+  ).send({
+    from: verifier,
+    value: 2,
+    gasLimit: 1000000,
+    gasPrice: 20000000000,
+  })
+
+  return fundveri;
+}
+
+async function playXpcChannel() {
+  log(chalk.bgGrey.white.bold(" TESTING XPC "));
+  const stime = performance.now();
+  const acc = await getXpcPartners(nodes);
   const a1 = acc[0][0];
   const a2 = acc[0][1];
   const b1 = acc[1][0];
@@ -96,14 +187,14 @@ async function playXpcChannel() {
   await init2;
   console.log("user 2 initiated");
 
-  const fundHash = [];
+  const init_time = performance.now(); // time at which init completed for both chain
 
-  const fundValue = "1900000000000000";
+  const fundHash = [];
 
   console.log("user 1 funding..");
   const fund1 = xpc[0].methods.fundChannel(chId).send({
     from: a1,
-    value: fundValue,
+    value: FUND_VALUE,
     gasLimit: 1000000,
     gasPrice: 20000000000,
   });
@@ -111,7 +202,7 @@ async function playXpcChannel() {
   console.log("user 2 funding..");
   const fund2 = xpc[1].methods.fundChannel(chId).send({
     from: b2,
-    value: fundValue,
+    value: FUND_VALUE,
     gasLimit: 1000000,
     gasPrice: 20000000000,
   });
@@ -122,49 +213,38 @@ async function playXpcChannel() {
   const fundhash2 = (await fund2).transactionHash;
   console.log('user 2 funded on his chain : '+ fundhash2);
 
+  const fund_time = performance.now(); // time at which funding completed for both chain
+
   const fundproof1 = await buildProof(fundhash1, nodes[0]);
   const fundproof2 = await buildProof(fundhash2, nodes[1]);
 
-  console.log("user 1 waiting for fundhash2 header..");
-  let numWaitSecs = 0;
-  let blockNumber = 0;
-  while(blockNumber == 0) {
-    if(numWaitSecs > 60) {
-      console.log("Remote block not available in the ethrelay..");
-      return;
-    }
-    const data = await ethrelay[0].methods.getHeader(fundproof2.blockHash).call();
-    blockNumber = data.blockNumber;
-    console.log(blockNumber);
-    await setTimeout(1000);
-    numWaitSecs++;
-    console.log("Waiting for the header to arrive..");
-  }
+  console.log("user 1 Waiting for fundhash2 header..");
+  const fundveri1 = waitForBlockHeaderAndVerify(a1, b2, chId, ethrelay[0], xpc[0], fundproof2);
 
-  // console.log("verifying on ethrelay directly..");
-  // await setTimeout(2000);
-  // const tempveri = await ethrelay[0].methods.verifyTransaction(
-  //   2, fundproof2.rlpHeader, 0, fundproof2.rlpTxn, fundproof2.path, fundproof2.nodes
-  // ).send({
-  //   from: a1,
-  //   value: 2,
-  //   gasLimit: 1000000,
-  //   gasPrice: 20000000000,
-  // });
-  // console.log(tempveri.events.VerifyTransaction);
+  console.log("user 2 waiting for fundhash1 header..");
+  const fundveri2 = waitForBlockHeaderAndVerify(b2, a1, chId, ethrelay[1], xpc[1], fundproof1);
 
-  console.log("user 1 verifying..");
-  const fundveri1 = await xpc[0].methods.verifyFunding(
-    chId, b2, fundValue, 2, fundproof2.rlpHeader, 0, fundproof2.rlpTxn, fundproof2.path, fundproof2.nodes
-  ).send({
-    from: a1,
-    value: 2,
-    gasLimit: 1000000,
-    gasPrice: 20000000000,
-  })
-  console.log(fundveri1.events);
+  console.log("status from network-0:",(await fundveri1).events.fundingVerification.returnValues);
+  console.log("status from network-1:",(await fundveri2).events.fundingVerification.returnValues);
+  const verify_time = performance.now(); // time at which verification compconsted for both chain
+
+  const init_duration = (init_time - stime) / 1000;
+  const fund_duration = (fund_time - init_time) / 1000;
+  const verify_duration = (verify_time - fund_time) / 1000;
+  const total_duration = (verify_time - stime) / 1000;
+  log(chalk.green(`ccpc init time: ${init_duration} seconds`));
+  log(chalk.green(`ccpc self funding time: ${fund_duration} seconds`));
+  log(chalk.green(`ccpc verification time: ${verify_duration} seconds`));
+  log(chalk.greenBright(`ccpc final funding time: ${total_duration} seconds`));
 }
 
-playXpcChannel().then(() => {
+async function main() {
+  
+  // await playXpcChannel();
+  await playSpcChannel();
+}
 
+
+main().then(() => {
+  console.log("script complete!");
 });
