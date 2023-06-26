@@ -96,12 +96,17 @@ async function deployAll() {
   ethashAddress[1] = await deployContract(nodes[1], deployers[1], contracts.ethash);
   log(chalk.cyan('Ethash Deployed on Network-1: ') + chalk.greenBright(ethashAddress[1]));
 
-  const genesis = [];
-  genesis[0] = await nodes[0].eth.getBlock(config.virtualGenesis[0]);
-  genesis[1] = await nodes[1].eth.getBlock(config.virtualGenesis[1]);
+  // USING HIGHEST BLOCK NUMBER AS GENESIS INSTEAD OF ANY PRECONFIGURED VIRTUAL GENESIS
+  const virtualGenesis = [];
+  virtualGenesis[0] = await nodes[0].eth.getBlockNumber();
+  virtualGenesis[1] = await nodes[1].eth.getBlockNumber();
 
-  log("Virtual Genesis-0:"+chalk.cyan.bold(config.virtualGenesis[0]));
-  log("Virtual Genesis-1:"+chalk.cyan.bold(config.virtualGenesis[1]));
+  const genesis = [];
+  genesis[0] = await nodes[0].eth.getBlock(virtualGenesis[0]);
+  genesis[1] = await nodes[1].eth.getBlock(virtualGenesis[1]);
+
+  log("Virtual Genesis-0:"+chalk.cyan.bold(virtualGenesis[0]));
+  log("Virtual Genesis-1:"+chalk.cyan.bold(virtualGenesis[1]));
 
   const ethrelayAddress = [];
 

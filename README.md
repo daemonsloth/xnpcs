@@ -35,10 +35,6 @@ Modify `deployment/config.json` according to addresses of your Ganache instance.
   "addresses": [
     "http://127.0.0.1:<PORT-OF-FIRST-BLOCKCHAIN-NODE>",
     "http://127.0.0.1:<PORT-OF-SECOND-BLOCKCHAIN-NODE>"
-  ],
-  "virtualGenesis" : [
-    0,
-    0
   ]
 }
 ```

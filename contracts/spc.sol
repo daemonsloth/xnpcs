@@ -90,15 +90,16 @@ contract spc {
         Channel storage currChannel = channels[channelId];
         address a = currChannel.a;
         address b = currChannel.b;
-        require(msg.sender == a || msg.sender == b); // must be initiated by only either one of participants
-        require(currChannel.isClosed == 0); // to make sure it is not already closed
-        require(block.number > currChannel.fundingBlockNumber + FUNDING_TIME); // to make sure that funding phase is over
-        require(currChannel.withdrawalBlockNumber == 0); // to make both parties do no not attempt to initiate simultaneously
+        require(msg.sender == a || msg.sender == b, "invalid sender"); // must be initiated by only either one of participants
+        require(currChannel.isClosed == 0, "channel is already closed"); // to make sure it is not already closed
+        require(currChannel.withdrawalBlockNumber == 0, "withdrawal has not been already initiated"); // to make both parties do no not attempt to initiate simultaneously
         emit withdrawal(channelId);
         if(currChannel.established == 0) { // no one funded the channel, close it immediately
             currChannel.isClosed = 1;
         } else { // wait for timeout or confirmation from both
-            require(bal_a + bal_b == currChannel.balance[a] + currChannel.balance[b]); // sum of balance must be consistent
+            if(currChannel.established == 1) // other wise, no need for funding phase to be over
+                require(block.number > currChannel.fundingBlockNumber + FUNDING_TIME, "funding period has not ended yet"); // to make sure that funding phase is over
+            require(bal_a + bal_b == currChannel.balance[a] + currChannel.balance[b], "invalid balance"); // sum of balance must be consistent
             currChannel.withdrawalBlockNumber = block.number;
             if(bal_a == currChannel.balance[a] && nonce == 0) { // if one is wanting to close the channel on initial state
                 address payable a_pay = payable(a);
@@ -118,7 +119,7 @@ contract spc {
                 currChannel.lastNonce = nonce;
                 currChannel.lastWithdrawer = msg.sender;
             } else {
-                revert();
+                revert("signature invalid");
             }
         }
     }

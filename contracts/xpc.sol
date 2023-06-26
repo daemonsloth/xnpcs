@@ -244,16 +244,10 @@ contract xpc {
     ) public {
         Channel storage currChannel = channels[channelId];
         require(msg.sender == currChannel.initiator, "invalid sender");
-        require(
-            block.number > currChannel.fundingBlockNumber + FUNDING_TIME,
-            "funding phase is not over yet"
-        );
         if (currChannel.state == 2) {
             // it was partially funded, can't do much should give it back
-            require(
-                currChannel.balance[currChannel.initiator] != 0,
-                "no funds to withdraw"
-            );
+            require(block.number > currChannel.fundingBlockNumber + FUNDING_TIME, "funding phase is not over yet");
+            require(currChannel.balance[currChannel.initiator] != 0, "no funds to withdraw");
             address payable initiator = payable(currChannel.initiator);
             initiator.transfer(currChannel.balance[currChannel.initiator]);
         } else if (currChannel.state == 3) {

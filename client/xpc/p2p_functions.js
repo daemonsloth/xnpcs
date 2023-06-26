@@ -555,6 +555,11 @@ async function handleRequestWithdraw(data, conn) {
     gasPrice: 20000000000,
   };
 
+  addAlert(
+    "info",
+    "Performing Propose Withdraw",
+    ""
+  );
   console.log("performing propose withdraw..");
   const proposeWithdrawReceipt = await xpc.methods
     .proposeWithdraw(channelId, a1b, a2b, b1b, b2b, nonce, signature)
@@ -572,11 +577,12 @@ async function handleRequestWithdraw(data, conn) {
       console.log(receipt);
     });
   
-    addAlert(
-      "info",
-      "Channel withdrawal proposed!",
-      "Sending merkle proof to partner.."
-    );
+
+  addAlert(
+    "info",
+    "Propose Withdraw successful",
+    "sending merkle proof to partner.."
+  );
     
   console.log("propose withdraw successful, sending merkle proof to partner..");
   let txnHash = proposeWithdrawReceipt.transactionHash;
@@ -598,6 +604,12 @@ async function handleRequestWithdraw(data, conn) {
   };
   sendToPeer(friend, message);
   console.log("merkle proof of propose withdraw sent to partner..");
+
+  addAlert(
+    "info",
+    "Merkle proof sent",
+    "waiting for block header of remote propose withdraw to arrive.."
+  );
 
   console.log("attempting partial confirmation");
   proof = data.proof;
@@ -622,6 +634,12 @@ async function handleRequestWithdraw(data, conn) {
     value: 2
   };
 
+  addAlert(
+    "info",
+    "Performing partial confirm withdraw",
+    ""
+  );
+
   console.log("performing partial confirmation..");
   const partialConfirmReceipt = await xpc.methods
     .partialConfirmWithdraw(channelId, 2, rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes)
@@ -637,6 +655,12 @@ async function handleRequestWithdraw(data, conn) {
         "Please refer to console logs.."
       );
     })
+
+  addAlert(
+    "info",
+    "Partial confirmation successful",
+    "sending merkle proof to partner.."
+  );
 
   console.log("partial confirmation successful, sending merkle proof to partner..");
   txnHash = partialConfirmReceipt.transactionHash;
@@ -672,11 +696,22 @@ async function handleAcceptWithdraw(data, conn) {
   let rlpHeader = data.rlpHeader;
   const remoteBlockHash = data.myBlockHash;
 
+  addAlert(
+    "info",
+    "Peer has accepted withdrawal proposed",
+    "waiting for headers for verifying their merkle proof.."
+  );
+
   const blockNumber = await waitForBlockHeader(remoteBlockHash);
   if(blockNumber < 0) {
     console.log("failed to verify..");
     return;
   }
+  addAlert(
+    "info",
+    "Performing partial confirmation..",
+    ""
+  );
   console.log("attempting partial confirmation with the proof received..");
   let estimatedGas = await xpc.methods
     .partialConfirmWithdraw(channelId, 2, rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes)
@@ -705,6 +740,12 @@ async function handleAcceptWithdraw(data, conn) {
     });
   
   // send merkle proof of partial confirm withdraw
+
+  addAlert(
+    "info",
+    "Partial confirmation successful!",
+    "sending merkle proof to partner"
+  );
 
   console.log("partial confirmation accepted, sending merkle proof to partner..");
   const txnHash = partialConfirmReceipt.transactionHash;
@@ -756,6 +797,12 @@ async function handleConfirmWithdraw(data, conn) {
   const rlpHeader = data.rlpHeader;
   const remoteBlockHash = data.myBlockHash;
 
+  addAlert(
+    "info",
+    "Partner has successfull completed partial confirmation",
+    "waiting for channel state to update and headers to arrive.."
+  );
+
   await waitForChannelState(channelId);
   console.log("channel state is 5.. next let's check if block headers have arrived..")
   const blockNumber = await waitForBlockHeader(remoteBlockHash);
@@ -768,8 +815,13 @@ async function handleConfirmWithdraw(data, conn) {
     .confirmWithdraw(2, rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes, channelId)
     .estimateGas({ from: activeAccount, gasPrice: 20000000000, value: 2 });
   console.log("estimated gas for confirmWithdraw:", estimatedGas);
-
   estimatedGas = 2*estimatedGas;
+
+  addAlert(
+    "info",
+    "Performing confirm withdraw",
+    ""
+  );
 
   txnOptions = {
     from: activeAccount,
@@ -820,4 +872,4 @@ async function quickSetup() {
   if (currentPort == "8181") connectPeer(tempfriend);
 }
 
-quickSetup();
+// quickSetup();

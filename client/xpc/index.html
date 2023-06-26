@@ -45,7 +45,7 @@
     <ul class="nav nav-pills" role="tablist">
       <li class="nav-item" role="presentation">
         <!-- style="border-radius: 20px 0 0 20px;" -->
-        <button class="nav-link btn btn-secondary" data-bs-toggle="tab" data-bs-target="#connect-tab-pane" type="button" role="tab">
+        <button class="nav-link btn btn-secondary active" data-bs-toggle="tab" data-bs-target="#connect-tab-pane" type="button" role="tab">
           Connect Peer
         </button>
       </li>
@@ -71,13 +71,13 @@
       </li>
       <li class="nav-item" role="presentation">
         <!-- style="border-radius: 20px 0 0 20px;" -->
-        <button class="nav-link btn btn-secondary active" id="disabled-tab" data-bs-toggle="tab" data-bs-target="#withdraw-tab-pane" type="button" role="tab">
+        <button class="nav-link btn btn-secondary" id="disabled-tab" data-bs-toggle="tab" data-bs-target="#withdraw-tab-pane" type="button" role="tab">
           Withdraw
         </button>
       </li>
     </ul>
     <div class="tab-content" id="myTabContent">
-      <div class="tab-pane fade" id="connect-tab-pane" role="tabpanel" tabindex="0">
+      <div class="tab-pane fade show active" id="connect-tab-pane" role="tabpanel" tabindex="0">
         <section>
           <h2>Manage peer-to-peer connections</h2>
           <div>
@@ -220,7 +220,7 @@
         </section>
       </div>
 
-      <div class="tab-pane fade show active" id="withdraw-tab-pane" role="tabpanel" tabindex="0">
+      <div class="tab-pane fade" id="withdraw-tab-pane" role="tabpanel" tabindex="0">
         <section>
           <h2>Withdraw Channel</h2>
           <div class="input-group mb-3">
