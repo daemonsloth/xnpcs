@@ -323,6 +323,9 @@ function deleteChannelFromLocal(channelId) {
   console.log(channelMap);
   delete channelMap[channelId];
   console.log(channelMap);
+  if(Object.keys(channelMap).length == 0) {
+    localStorage.removeItem(activeAccount);
+  }
   localStorage.setItem(activeAccount, JSON.stringify(channelMap));
 }
 

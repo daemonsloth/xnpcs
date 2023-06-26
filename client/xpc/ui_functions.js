@@ -54,6 +54,7 @@ function createElementFromHTML(htmlString) {
   return div.firstChild;
 }
 
+// essentially creates disappearing notifications
 function addAlert(alertType, primaryMessage, secondayMesssage, animationName) {
   let animation = animationName ? animationName : "animate__bounceInDown";
   const elementTag = `<div class="alert alert-${alertType} alert-dismissible fade show animate__animated ${animation}" role="alert">
@@ -61,6 +62,12 @@ function addAlert(alertType, primaryMessage, secondayMesssage, animationName) {
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                       </div>`;
   const alertElement = createElementFromHTML(elementTag);
+  setTimeout((element) => {
+    element.classList.add("animate__bounceOutDown");
+    setTimeout(elmt => {
+      elmt.remove();
+    }, 2000, element);
+  }, 15000, alertElement);
   const parent = document.querySelector("#all_alerts");
   parent.prepend(alertElement);
   // parent.innerHTML = elementTag + parent.innerHTML;

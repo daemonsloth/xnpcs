@@ -23,7 +23,7 @@ function registerUser(uname) {
 }
 
 function updateUIforPeerList(friend) {
-  for (let i = 1; i <= 3; i++) {
+  for (let i = 1; i <= 4; i++) {
     let peerList = document.querySelector("#peerlist_" + i);
     let isFirstPeer = false;
     if (peerList.value == "No Peers Connected") isFirstPeer = true;
@@ -194,11 +194,13 @@ function handlePeerMessage(message, conn) {
   const type = message.type;
   if (type == "wantToInit") handlePeerWantToInit(message.data, conn);
   else if (type == "acceptChannel") handlePeerAcceptChannel(message.data, conn);
-  else if (type == "channelEstablished")
-    handlePeerChannelEstablished(message.data, conn);
+  else if (type == "channelEstablished") handlePeerChannelEstablished(message.data, conn);
   else if (type == "initFundVerify") handlePeerDoFundVerify(message.data, conn);
   else if (type == "sendTxn") handlePeerSendTxn(message.data, conn);
   else if (type == "acceptTxn") handlePeerAcceptTxn(message.data);
+  else if (type == "requestWithdraw") handleRequestWithdraw(message.data, conn);
+  else if (type == "acceptWithdraw") handleAcceptWithdraw(message.data, conn);
+  else if (type == "confirmWithdraw") handleConfirmWithdraw(message.data, conn);
 }
 
 async function handlePeerWantToInit(data, conn) {
@@ -361,6 +363,24 @@ function sleep(delay) {
   return new Promise((resolve) => setTimeout(resolve, delay));
 }
 
+// waits for this block header in ethrelay contract
+async function waitForBlockHeader(blockHash) {
+  let numWaitSecs = 0;
+  let blockNumber = 0;
+  while (blockNumber == 0) {
+    if (numWaitSecs > 180) {
+      console.log("Remote block not available in the ethrelay..");
+      return -1;
+    }
+    console.log("Waiting for the remote header to arrive..");
+    const data = await ethrelay.methods.getHeader(blockHash).call();
+    blockNumber = data.blockNumber;
+    await sleep(1000);
+    numWaitSecs++;
+  }
+  return blockNumber;
+}
+
 // uint channelId,
 // address partnerAddress,
 // uint amount,
@@ -383,19 +403,24 @@ async function handlePeerDoFundVerify(data, conn) {
     "Verifying..."
   );
   console.log("merkle proof received..");
-  let numWaitSecs = 0;
-  let blockNumber = 0;
-  while (blockNumber == 0) {
-    if (numWaitSecs > 120) {
-      console.log("Remote block not available in the ethrelay..");
-      return;
-    }
-    console.log("Waiting for the remote header to arrive..");
-    const data = await ethrelay.methods.getHeader(remoteBlockHash).call();
-    blockNumber = data.blockNumber;
-    await sleep(1000);
-    numWaitSecs++;
+  const blockNumber = await waitForBlockHeader(remoteBlockHash);
+  if(blockNumber < 0) {
+    console.log("failed to verify..");
+    return;
   }
+  // let numWaitSecs = 0;
+  // let blockNumber = 0;
+  // while (blockNumber == 0) {
+  //   if (numWaitSecs > 120) {
+  //     console.log("Remote block not available in the ethrelay..");
+  //     return;
+  //   }
+  //   console.log("Waiting for the remote header to arrive..");
+  //   const data = await ethrelay.methods.getHeader(remoteBlockHash).call();
+  //   blockNumber = data.blockNumber;
+  //   await sleep(1000);
+  //   numWaitSecs++;
+  // }
   console.log("remote header received, proceeding to on chain verification..");
   // let estimatedGas = await xpc.methods
   //   .verifyFunding(channelId, partnerAddr, amount, 2, header, 0, proof.rlpTxn, proof.path, proof.nodes)
@@ -459,6 +484,7 @@ async function handlePeerSendTxn(data, conn) {
   console.log("signing:", bpHash);
   const sk = getLocalStorageKeyValue(activeAccount, channelId, "mySignerKey");
   const signature = web3.eth.accounts.sign(bpHash, sk).signature;
+  console.log("signature:",signature);
 
   const transferValue1 = data.transferValueRemote;
   const transferValue2 = data.transferValueMy;
@@ -493,6 +519,286 @@ function handlePeerAcceptTxn(data) {
   );
   console.log('partner signature received');
 }
+
+// peer is requesting withdrawal.. 
+// for which they have already proposed and sent us their merkle proof
+// we should do - proposeWithdraw() and send back our merkle proof
+// go ahead and perform - partialConfirmWithdraw() using the proof given 
+// and send it's merkle proof too
+async function handleRequestWithdraw(data, conn) {
+  const channelId = data.id;
+  addAlert("info","Received withdrawal proposal",`Channel ID: ${channelId}`);
+  const a1b = data.a1b;
+  const a2b = data.a2b;
+  const b1b = data.b1b;
+  const b2b = data.b2b;
+  const nonce = data.nonce;
+  const offChainChannelData = getLocalStorage()[channelId];
+  const signature = offChainChannelData.partnerSignature;
+
+  console.log("withdrawal request received..");
+
+  if(nonce != offChainChannelData.nonce) {
+    console.log("rejecting proposal, nonce invalid");
+    return;
+  }
+
+  let estimatedGas = await xpc.methods
+      .proposeWithdraw(channelId, a1b, a2b, b1b, b2b, nonce, signature)
+      .estimateGas({ from: activeAccount, gasPrice: 20000000000 });
+
+  console.log("estimated gas of propose withdraw: ", estimatedGas);
+
+  let txnOptions = {
+    from: activeAccount,
+    gasLimit: estimatedGas,
+    gasPrice: 20000000000,
+  };
+
+  console.log("performing propose withdraw..");
+  const proposeWithdrawReceipt = await xpc.methods
+    .proposeWithdraw(channelId, a1b, a2b, b1b, b2b, nonce, signature)
+    .send(txnOptions)
+    .on("confirmation", async (confirmationNumber, receipt) => {
+      if (confirmationNumber > 0) return;
+    })
+    .on("error", (error, receipt) => {
+      addAlert(
+        "danger",
+        "Channel propose withdrawal failed!",
+        "Please refer to console logs.."
+      );
+      console.error(error);
+      console.log(receipt);
+    });
+  
+    addAlert(
+      "info",
+      "Channel withdrawal proposed!",
+      "Sending merkle proof to partner.."
+    );
+    
+  console.log("propose withdraw successful, sending merkle proof to partner..");
+  let txnHash = proposeWithdrawReceipt.transactionHash;
+  let proof = await buildProof(txnHash);
+  let friend = conn.friend;
+  let block = await web3.eth.getBlock(proposeWithdrawReceipt.blockNumber);
+  let rlpHeader = createRLPHeader(block);
+  rlpHeader = "0x" + rlpHeader.toString("hex");
+  let message = {
+    type: "acceptWithdraw", // and send merkle proof for propose withdraw
+    data: {
+      id: channelId,
+      proof: proof,
+      myAddr: activeAccount,
+      rlpHeader: rlpHeader,
+      myBlockHash: block.hash,
+      nonce: nonce
+    }
+  };
+  sendToPeer(friend, message);
+  console.log("merkle proof of propose withdraw sent to partner..");
+
+  console.log("attempting partial confirmation");
+  proof = data.proof;
+  rlpHeader = data.rlpHeader;
+  const remoteBlockHash = data.myBlockHash;
+  const blockNumber = await waitForBlockHeader(remoteBlockHash);
+  if(blockNumber < 0) {
+    console.log("failed to verify..");
+    return;
+  }
+
+  estimatedGas = await xpc.methods
+    .partialConfirmWithdraw(channelId, 2, rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes)
+    .estimateGas({ from: activeAccount, gasPrice: 20000000000, value: 2 });
+
+  console.log("estimated gas of partial confirmation: "+ estimatedGas);
+
+  txnOptions = {
+    from: activeAccount,
+    gasLimit: estimatedGas,
+    gasPrice: 20000000000,
+    value: 2
+  };
+
+  console.log("performing partial confirmation..");
+  const partialConfirmReceipt = await xpc.methods
+    .partialConfirmWithdraw(channelId, 2, rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes)
+    .send(txnOptions)
+    .on("confirmation", async (confirmationNumber, receipt) => {
+      if (confirmationNumber > 0) return;
+      // send merkle proof of partialConfirmationWithdraw
+    })
+    .on("error", (err,receipt) => {
+      addAlert(
+        "danger",
+        "Channel partial confirmation on withdrawal failed!",
+        "Please refer to console logs.."
+      );
+    })
+
+  console.log("partial confirmation successful, sending merkle proof to partner..");
+  txnHash = partialConfirmReceipt.transactionHash;
+  proof = await buildProof(txnHash);
+  friend = conn.friend;
+  block = await web3.eth.getBlock(partialConfirmReceipt.blockNumber);
+  rlpHeader = createRLPHeader(block);
+  rlpHeader = "0x" + rlpHeader.toString("hex");
+
+  message = {
+    type: "confirmWithdraw", // request peer to go ahead and confirm the withdrawal
+    data: {
+      id: channelId,
+      proof: proof,
+      myAddr: activeAccount,
+      rlpHeader: rlpHeader,
+      myBlockHash: block.hash,
+      nonce: nonce
+    }
+  };
+  sendToPeer(friend, message);
+}
+
+// peer accepted your withdrawal request
+// and peer is done with proposeWithdraw() and is proceeding with partialConfirmWithdraw()..
+// meanwhile they've sent their merkle proof of proposeWithdraw()
+// we should take this and start partialConfirmWithdraw()
+// after that send its merkle proof
+async function handleAcceptWithdraw(data, conn) {
+  console.log("peer has accepted propose withdrawal message");
+  const channelId = data.id;
+  let proof = data.proof;
+  let rlpHeader = data.rlpHeader;
+  const remoteBlockHash = data.myBlockHash;
+
+  const blockNumber = await waitForBlockHeader(remoteBlockHash);
+  if(blockNumber < 0) {
+    console.log("failed to verify..");
+    return;
+  }
+  console.log("attempting partial confirmation with the proof received..");
+  let estimatedGas = await xpc.methods
+    .partialConfirmWithdraw(channelId, 2, rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes)
+    .estimateGas({ from: activeAccount, gasPrice: 20000000000, value: 2 });
+  
+  estimatedGas = 2*estimatedGas;
+
+  txnOptions = {
+    from: activeAccount,
+    gasLimit: estimatedGas,
+    gasPrice: 20000000000,
+    value: 2
+  };
+  const partialConfirmReceipt = await xpc.methods
+    .partialConfirmWithdraw(channelId, 2, rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes)
+    .send(txnOptions)
+    .on("confirmation", async (confirmationNumber, receipt) => {
+      if (confirmationNumber > 0) return;
+    })
+    .on("error", (error, receipt) => {
+      addAlert(
+        "danger",
+        "Channel partial confirmation on withdrawal failed!",
+        "Please refer to console logs.."
+      );
+    });
+  
+  // send merkle proof of partial confirm withdraw
+
+  console.log("partial confirmation accepted, sending merkle proof to partner..");
+  const txnHash = partialConfirmReceipt.transactionHash;
+  proof = await buildProof(txnHash);
+  const friend = conn.friend;
+  const block = await web3.eth.getBlock(partialConfirmReceipt.blockNumber);
+  rlpHeader = createRLPHeader(block);
+  rlpHeader = "0x" + rlpHeader.toString("hex");
+
+  const message = {
+    type: "confirmWithdraw", // request peer to go ahead and confirm the withdrawal
+    data: {
+      id: channelId,
+      proof: proof,
+      myAddr: activeAccount,
+      rlpHeader: rlpHeader,
+      myBlockHash: block.hash
+    }
+  };
+  sendToPeer(friend, message);
+
+}
+
+async function waitForChannelState(channelId) {
+  let numWaitSecs = 0;
+  let channelState = 0;
+  while (channelState != 5) {
+    if (numWaitSecs > 180) {
+      console.log("Remote block not available in the ethrelay..");
+      return -1;
+    }
+    console.log("Waiting for the channel state to be 5..");
+    channelState = await xpc.methods.getChannelState(channelId).call();
+    await sleep(1000);
+    numWaitSecs++;
+  }
+  return channelState;
+}
+
+// the partner has completed partial confirmation
+// hence they have sent us the merkle proof of their partial confirmation
+// we should use this and perform confirmWithdraw()
+// but, before that, make sure that channelState is 5
+// and relavent headers are received..
+async function handleConfirmWithdraw(data, conn) {
+  console.log("received merkle proof of partial confirmation..");
+  const channelId = data.id;
+  const proof = data.proof;
+  const rlpHeader = data.rlpHeader;
+  const remoteBlockHash = data.myBlockHash;
+
+  await waitForChannelState(channelId);
+  console.log("channel state is 5.. next let's check if block headers have arrived..")
+  const blockNumber = await waitForBlockHeader(remoteBlockHash);
+  if(blockNumber < 0) {
+    console.log("failed to verify..");
+    return;
+  }
+  console.log("block headers arrived, attempting to peform confirmWithdraw()");
+  let estimatedGas = await xpc.methods
+    .confirmWithdraw(2, rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes, channelId)
+    .estimateGas({ from: activeAccount, gasPrice: 20000000000, value: 2 });
+  console.log("estimated gas for confirmWithdraw:", estimatedGas);
+
+  estimatedGas = 2*estimatedGas;
+
+  txnOptions = {
+    from: activeAccount,
+    gasLimit: estimatedGas,
+    gasPrice: 20000000000,
+    value: 2
+  };
+  await xpc.methods
+    .confirmWithdraw(2, rlpHeader, 0, proof.rlpTxn, proof.path, proof.nodes, channelId)
+    .send(txnOptions)
+    .on("confirmation", (confirmationNumber, receipt) => {
+      if (confirmationNumber > 0) return;
+      addAlert(
+        "success",
+        "Withdrawal confirmed!",
+        "Funds are back to respective addresses"
+      );
+      // deleteChannelFromLocal(channelId);
+      // refreshChannels();
+    })
+    .on("error", (error, receipt) => {
+      addAlert(
+        "danger",
+        "Confirmation on withdrawal failed!",
+        "Please refer to console logs.."
+      );
+    })
+}
+
 
 // Quick setup - automatically creates and connects two peers
 // Only for development/testing purposes

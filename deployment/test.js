@@ -164,7 +164,7 @@ async function playXpcChannel() {
   const chId = await xpc[0].methods.totalChannels().call();
 
   console.log(`user 1 initiating channel:${chId}..`);
-  const init1 = xpc[0].methods.initiateChannel(
+  let init1 = xpc[0].methods.initiateChannel(
     a1, a2, b1, b2, a2, b1, chId
   ).send({
     from: a1,
@@ -173,26 +173,30 @@ async function playXpcChannel() {
   });
 
   console.log(`user 2 initiating channel:${chId}..`);
-  const init2 = xpc[1].methods.initiateChannel(
+  let init2 = xpc[1].methods.initiateChannel(
     a1, a2, b1, b2, a2, b1, chId
   ).send({
     from: b2,
     gasLimit: 1000000,
     gasPrice: 20000000000,
+  }).on("error", (error, rcpt) => {
+    console.log(error);
   });
 
-  await init1;
+  init1 = await init1;
   console.log("user 1 initiated");
+  const initGasUsed1 = init1.gasUsed;
 
-  await init2;
+  init2 = await init2;
   console.log("user 2 initiated");
+  const initGasUsed2 = init2.gasUsed;
 
   const init_time = performance.now(); // time at which init completed for both chain
 
   const fundHash = [];
 
   console.log("user 1 funding..");
-  const fund1 = xpc[0].methods.fundChannel(chId).send({
+  let fund1 = xpc[0].methods.fundChannel(chId).send({
     from: a1,
     value: FUND_VALUE,
     gasLimit: 1000000,
@@ -200,18 +204,22 @@ async function playXpcChannel() {
   });
 
   console.log("user 2 funding..");
-  const fund2 = xpc[1].methods.fundChannel(chId).send({
+  let fund2 = xpc[1].methods.fundChannel(chId).send({
     from: b2,
     value: FUND_VALUE,
     gasLimit: 1000000,
     gasPrice: 20000000000,
   });
 
-  const fundhash1 = (await fund1).transactionHash;
+  fund1 = await fund1;
+  const fundhash1 = fund1.transactionHash;
   console.log('user 1 funded on his chain : '+ fundhash1);
+  const fundGasUsed1 = fund1.gasUsed;
 
-  const fundhash2 = (await fund2).transactionHash;
+  fund2 = await fund2;
+  const fundhash2 = fund2.transactionHash;
   console.log('user 2 funded on his chain : '+ fundhash2);
+  const fundGasUsed2 = fund2.gasUsed;
 
   const fund_time = performance.now(); // time at which funding completed for both chain
 
@@ -219,14 +227,27 @@ async function playXpcChannel() {
   const fundproof2 = await buildProof(fundhash2, nodes[1]);
 
   console.log("user 1 Waiting for fundhash2 header..");
-  const fundveri1 = waitForBlockHeaderAndVerify(a1, b2, chId, ethrelay[0], xpc[0], fundproof2);
+  let fundveri1 = waitForBlockHeaderAndVerify(a1, b2, chId, ethrelay[0], xpc[0], fundproof2);
 
   console.log("user 2 waiting for fundhash1 header..");
-  const fundveri2 = waitForBlockHeaderAndVerify(b2, a1, chId, ethrelay[1], xpc[1], fundproof1);
+  let fundveri2 = waitForBlockHeaderAndVerify(b2, a1, chId, ethrelay[1], xpc[1], fundproof1);
 
-  console.log("status from network-0:",(await fundveri1).events.fundingVerification.returnValues);
-  console.log("status from network-1:",(await fundveri2).events.fundingVerification.returnValues);
+  fundveri1 = await fundveri1;
+  console.log("status from network-0:", fundveri1.events.fundingVerification.returnValues);
+  fundveri2 = await fundveri2;
+  console.log("status from network-1:", fundveri2.events.fundingVerification.returnValues);
   const verify_time = performance.now(); // time at which verification compconsted for both chain
+
+  const veriGasUsed1 = fundveri1.gasUsed;
+  const veriGasUsed2 = fundveri2.gasUsed;
+
+  log(chalk.green(`ccpc init gas: ${initGasUsed1}, ${initGasUsed2}`));
+  log(chalk.green(`ccpc fund gas: ${fundGasUsed1}, ${fundGasUsed2}`));
+  log(chalk.green(`ccpc verification gas: ${veriGasUsed1}, ${veriGasUsed2}`));
+  const totalGas1 = initGasUsed1 + fundGasUsed1 + veriGasUsed1;
+  const totalGas2 = initGasUsed2 + fundGasUsed2 + veriGasUsed2;
+  log(chalk.greenBright(`ccpc total gas for setup: ${totalGas1}, ${totalGas2}`));
+  log(chalk.green(`-----------------------------`));
 
   const init_duration = (init_time - stime) / 1000;
   const fund_duration = (fund_time - init_time) / 1000;
@@ -238,10 +259,14 @@ async function playXpcChannel() {
   log(chalk.greenBright(`ccpc final funding time: ${total_duration} seconds`));
 }
 
+async function playSigVeri() {
+  
+}
+
 async function main() {
   
-  // await playXpcChannel();
-  await playSpcChannel();
+  await playXpcChannel();
+  // await playSpcChannel();
 }
 
 

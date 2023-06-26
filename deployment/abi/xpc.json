@@ -128,6 +128,85 @@
     "inputs": [
       {
         "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "name": "channels",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "id",
+        "type": "uint256"
+      },
+      {
+        "internalType": "address",
+        "name": "a1",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "a2",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "b1",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "b2",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "a_signer",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "b_signer",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "initiator",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "nonce",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "fundingBlockNumber",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "withdrawalBlockNumber",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "state",
+        "type": "uint256"
+      },
+      {
+        "internalType": "address",
+        "name": "lastWithdrawer",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
         "name": "feeInWei",
         "type": "uint256"
       },

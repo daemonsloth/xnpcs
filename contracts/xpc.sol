@@ -25,7 +25,7 @@ contract xpc {
     address public otherXpcAddress; // xpc contract address on other chain
     bool public isOtherXpcAddressSet = false;
 
-    uint FUNDING_TIME = 30;
+    uint FUNDING_TIME = 10;
     uint WITHDRAWAL_WAIT_TIME = 40; // time for challenge
 
     constructor(address _ethRelayAddress) {
@@ -69,7 +69,7 @@ contract xpc {
     */
 
     // Channel[] public channels;
-    mapping(uint => Channel) channels;
+    mapping(uint => Channel) public channels;
 
     event channelInitiation(uint channelId);
 
@@ -266,7 +266,7 @@ contract xpc {
                 "invalid input balance"
             );
             address signer;
-            if (msg.sender == currChannel.a1) signer == currChannel.b_signer;
+            if (currChannel.initiator == currChannel.a1) signer = currChannel.b_signer;
             else signer = currChannel.a_signer;
             if (
                 signVerifier.verifyXpc(
@@ -399,7 +399,7 @@ contract xpc {
             path,
             rlpEncodedNodes
         );
-        if (proofResult == 0) revert();
+        if (proofResult != 0) revert("merkle proof invalid");
         if (currChannel.initiator == currChannel.a1) {
             address payable a_pay = payable(currChannel.a1);
             address payable b_pay = payable(currChannel.b1);
@@ -436,7 +436,7 @@ contract xpc {
         uint chId = this._decodePartialConfirmTransactionInput(input);
 
         if (chId == channelId && to == otherXpcAddress) return true;
-        // else return false; // mentioned values are false, remote funding should be stopped
+        else return false; // mentioned values are false, remote funding should be stopped
     }
 
     function _decodePartialConfirmTransactionInput(

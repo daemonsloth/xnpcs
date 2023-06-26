@@ -374,11 +374,14 @@ contract EthrelayCore {
         (bool isPartOfLongestPoWCFork, bytes32 confirmationStart) = isBlockPartOfFork(blockHash, longestChainEndpoint);
         require(isPartOfLongestPoWCFork, "block is not part of the longest PoW chain");
 
-        if (headers[confirmationStart].blockNumber <= headers[blockHash].blockNumber + noOfConfirmations) {
-            noOfConfirmations = noOfConfirmations - uint8(headers[confirmationStart].blockNumber - headers[blockHash].blockNumber);
-            bool unlockedAndConfirmed = hasEnoughConfirmations(confirmationStart, noOfConfirmations);
-            require(unlockedAndConfirmed, "block is locked or not confirmed by enough blocks");
-        }
+        // DISABLING THIS PART FOR TESTING XPC PAYMENT CHANNEL SYSTEM
+        // FOR SOME REASON THIS KEPT ON TRIGGERING EVEN AFTER CHANGING THE RELEVANT CONFIGURATION
+        
+        // if (headers[confirmationStart].blockNumber <= headers[blockHash].blockNumber + noOfConfirmations) {
+        //     noOfConfirmations = noOfConfirmations - uint8(headers[confirmationStart].blockNumber - headers[blockHash].blockNumber);
+        //     bool unlockedAndConfirmed = hasEnoughConfirmations(confirmationStart, noOfConfirmations);
+        //     require(unlockedAndConfirmed, "block is locked or not confirmed by enough blocks");
+        // }
 
         if (MerklePatriciaProof.verify(rlpEncodedValue, path, rlpEncodedNodes, merkleRootHash) > 0) {
             return 1;

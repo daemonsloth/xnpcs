@@ -224,14 +224,18 @@
         <section>
           <h2>Withdraw Channel</h2>
           <div class="input-group mb-3">
+            <label class="input-group-text" for="peerlist_4">Peer Username</label>
+            <select class="form-select" id="peerlist_4">
+              <option selected>No Peers Connected</option>
+            </select>
+          </div>
+          <div class="input-group mb-3">
             <label class="input-group-text" for="chlist_3">Channel ID</label>
             <select class="form-select" id="chlist_3">
               <option selected>No Channels</option>
             </select>
           </div>
-          <button class="btn btn-secondary btn-right-margin" onclick="initiateWithdraw()">Initiate Withdrawal</button>
-          <button class="btn btn-secondary btn-right-margin" onclick="validateWithdraw()">Validate Withdrawal</button>
-          <button class="btn btn-secondary btn-right-margin" onclick="closeChannel()">Force Close Channel</button>
+          <button class="btn btn-secondary btn-right-margin" onclick="initiateWithdraw()">Perform Collaborative Withdrawal</button>
         </section>
       </div>
 

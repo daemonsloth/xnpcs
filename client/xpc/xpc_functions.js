@@ -120,7 +120,8 @@ async function refreshChannels() {
     addAlert(
       "warning",
       "No channels found!",
-      "Wait or try to create a new channel"
+      "Wait or try to create a new channel",
+      "animate__bounceIn"
     );
     return;
   }
@@ -311,8 +312,6 @@ async function fundChannel() {
   const channelId = parseInt(chlist.value);
   let fundValue = document.querySelector("#fundInput").value;
   fundValue = Web3.utils.toWei(fundValue, "ether");
-  //console.log(fundValue);
-  // const mySigner = getLocalStorageKeyValue(activeAccount, channelId, "mySigner");
 
   addAlert(
     "info",
@@ -397,9 +396,6 @@ async function performOffchainTransaction() {
   // const onChainChannelData = await spc.methods.channels(channelId).call();
   const offChainChannelData = getLocalStorage()[channelId];
 
-  // console.log(onChainChannelData);
-  // console.log(offChainChannelData);
-
   let nonce = offChainChannelData.nonce; // from offchain data
   let a1b = offChainChannelData.a1_bal;
   let a2b = offChainChannelData.a2_bal;
@@ -471,19 +467,17 @@ async function performOffchainTransaction() {
 
   // console.log(channelId, a1b, a2b, b1b, b2b, nonce);
 
-  const sk = getLocalStorageKeyValue(activeAccount, channelId, "mySignerKey");
   const bpHash = await sigveri.methods
     .getMessageHashXpc(channelId, a1b, a2b, b1b, b2b, nonce)
     .call();
   console.log("signing:", bpHash);
+  const sk = getLocalStorageKeyValue(activeAccount, channelId, "mySignerKey");
   const signature = web3.eth.accounts.sign(bpHash, sk).signature;
-  // const signature  = await web3.eth.personal.sign(bpHash, activeAccount);
-  // console.log(signature);
+  console.log('signature:', signature);
+
+  // console.log(`${offChainChannelData.mySigner} , ${channelId}, ${a1b}, ${a2b}, ${b1b}, ${b2b}, ${nonce}`);
 
   updateLocalBalance(activeAccount, channelId, a1b, a2b, b1b, b2b, nonce);
-
-  // // Add logic to send this balance proof signature to partner
-  // // updateLocalBalance(partnerAddr, channelId, partnerBal, myBal, nonce);
 
   const message = {
     type: "sendTxn",
@@ -510,196 +504,87 @@ async function performOffchainTransaction() {
     "warning",
     `Offchain Transaction Sent: ` +
     `${tval1} ${getMyCurrency()}; ${tval2} ${getTheirCurrency()}`,
-    ''
+    '',
+    'animate__bounceIn'
   );
 }
 
-// to get [bal_a, bal_b] in that particular order
-// this format is necessary when it comes to hashing and signing the data
-async function getOrderedBalances(channelId) {
-  const onChainChannelData = await spc.methods.channels(channelId).call();
-  const offChainChannelData = JSON.parse(localStorage[activeAccount])[
-    channelId
-  ];
-
-  const myBal = offChainChannelData.myBal;
-  const partnerBal = offChainChannelData.partnerBal;
-
-  const a = onChainChannelData.a;
-  let bal_a, bal_b;
-  if (activeAccount == a.toLowerCase()) {
-    bal_a = myBal;
-    bal_b = partnerBal;
-  } else {
-    bal_a = partnerBal;
-    bal_b = myBal;
-  }
-  return [bal_a, bal_b];
-}
-
 async function initiateWithdraw() {
+  console.log("performing propose withdraw..");
   const channelId = document.querySelector("#chlist_3").value;
 
-  const offChainChannelData = JSON.parse(localStorage[activeAccount])[
-    channelId
-  ];
+  const offChainChannelData = getLocalStorage()[channelId];
 
+  console.log(offChainChannelData);
+
+  const a1b = offChainChannelData.a1_bal;
+  const a2b = offChainChannelData.a2_bal;
+  const b1b = offChainChannelData.b1_bal;
+  const b2b = offChainChannelData.b2_bal;
+  const signature = offChainChannelData.partnerSignature;
   const nonce = offChainChannelData.nonce; // from offchain data
-  const partnerSignature = offChainChannelData.partnerSignature;
-
-  const balances = await getOrderedBalances(channelId);
-  const bal_a = balances[0];
-  const bal_b = balances[1];
-
-  console.log(channelId);
-  console.log(bal_a);
-  console.log(bal_b);
-  console.log(nonce);
-  console.log(partnerSignature);
 
   let estimatedGas;
   try {
-    estimatedGas = await spc.methods
-      .initiateChannelWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature)
+    estimatedGas = await xpc.methods
+      .proposeWithdraw(channelId, a1b, a2b, b1b, b2b, nonce, signature)
       .estimateGas({ from: activeAccount, gasPrice: 20000000000 });
   } catch (error) {
     addAlert(
       "danger",
       "Channel withdrawal failed!",
-      " Please refer to console logs.."
+      "Please refer to console logs.."
     );
     console.error(error);
     return;
   }
-  //console.log(estimatedGas);
-  // estimatedGas = Math.floor(1.5 * estimatedGas);
+  console.log("estimatedGas: ", estimatedGas);
 
   const txnOptions = {
     from: activeAccount,
     gasLimit: estimatedGas,
     gasPrice: 20000000000,
   };
-  spc.methods
-    .initiateChannelWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature)
+  xpc.methods
+    .proposeWithdraw(channelId, a1b, a2b, b1b, b2b, nonce, signature)
     .send(txnOptions)
-    .on("confirmation", (confirmationNumber, receipt) => {
+    .on("confirmation", async (confirmationNumber, receipt) => {
       if (confirmationNumber > 0) return;
+      console.log("proposed withdraw successful in this chain..");
       addAlert(
         "info",
-        "Channel withdrawal initiated!",
-        "Wait for your partner's validation"
+        "Channel withdrawal proposed!",
+        "Sending merkle proof to partner.."
       );
-    })
-    .on("error", (error, receipt) => {
-      addAlert(
-        "success",
-        "Channel withdrawal failed!",
-        "Please refer to console logs.."
-      );
-      console.error(error);
-      console.log(receipt);
-    });
-}
-
-async function validateWithdraw() {
-  const channelId = document.querySelector("#chlist_3").value;
-
-  const offChainChannelData = JSON.parse(localStorage[activeAccount])[
-    channelId
-  ];
-
-  const nonce = offChainChannelData.nonce; // from offchain data
-  const partnerSignature = offChainChannelData.partnerSignature;
-
-  const balances = await getOrderedBalances(channelId);
-  const bal_a = balances[0];
-  const bal_b = balances[1];
-
-  console.log(channelId);
-  console.log(bal_a);
-  console.log(bal_b);
-  console.log(nonce);
-  console.log(partnerSignature);
-
-  let estimatedGas;
-  try {
-    estimatedGas = await spc.methods
-      .updateWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature)
-      .estimateGas({ from: activeAccount, gasPrice: 20000000000 });
-  } catch (error) {
-    addAlert(
-      "danger",
-      "Channel withdrawal failed!",
-      " Please refer to console logs.."
-    );
-    console.error(error);
-    return;
-  }
-
-  const txnOptions = {
-    from: activeAccount,
-    gasLimit: estimatedGas,
-    gasPrice: 20000000000,
-  };
-  spc.methods
-    .updateWithdraw(channelId, bal_a, bal_b, nonce, partnerSignature)
-    .send(txnOptions)
-    .on("confirmation", (confirmationNumber, receipt) => {
-      if (confirmationNumber > 0) return;
-      addAlert(
-        "success",
-        "Channel withdrawn!",
-        "Your funds are back to your account"
-      );
+      
+      const txnHash = receipt.transactionHash;
+      const proof = await buildProof(txnHash);
+      const friend = document.querySelector("#peerlist_4").value;
+      const block = await web3.eth.getBlock(receipt.blockNumber);
+      let rlpHeader = createRLPHeader(block);
+      rlpHeader = "0x" + rlpHeader.toString("hex");
+      const message = {
+        type: "requestWithdraw",
+        data: {
+          id: channelId,
+          proof: proof,
+          myAddr: activeAccount,
+          rlpHeader: rlpHeader,
+          myBlockHash: block.hash,
+          a1b: a1b,
+          a2b: a2b,
+          b1b: b1b,
+          b2b: b2b,
+          nonce: nonce
+        }
+      };
+      console.log("sending merkle proof of propose withdraw to partner..");
+      sendToPeer(friend, message);
     })
     .on("error", (error, receipt) => {
       addAlert(
         "danger",
-        "Channel withdrawal failed!",
-        "Please refer to console logs.."
-      );
-      console.error(error);
-      console.log(receipt);
-    });
-}
-
-async function closeChannel() {
-  const channelId = document.querySelector("#chlist_3").value;
-  let estimatedGas;
-  try {
-    estimatedGas = await spc.methods
-      .closeChannel(channelId)
-      .estimateGas({ from: activeAccount, gasPrice: 20000000000 });
-  } catch (error) {
-    addAlert(
-      "danger",
-      "Channel withdrawal failed!",
-      " Please refer to console logs.."
-    );
-    console.error(error);
-    return;
-  }
-
-  const txnOptions = {
-    from: activeAccount,
-    gasLimit: estimatedGas,
-    gasPrice: 20000000000,
-  };
-  spc.methods
-    .closeChannel(channelId)
-    .send(txnOptions)
-    .on("confirmation", (confirmationNumber, receipt) => {
-      if (confirmationNumber > 0) return;
-      addAlert(
-        "success",
-        "Channel withdrawn!",
-        " Your funds are back to your account."
-      );
-    })
-    .on("error", (error, receipt) => {
-      addAlert(
-        "danger",
-        "Channel withdrawal failed!",
+        "Channel propose withdrawal failed!",
         "Please refer to console logs.."
       );
       console.error(error);

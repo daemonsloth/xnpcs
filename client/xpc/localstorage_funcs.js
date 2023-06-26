@@ -1,4 +1,4 @@
-function updateLocalBalance(address, channelId, a1_bal, a2_bal, b1_bal, b2_bal, nonce) {
+function updateLocalBalance(address, channelId, a1_bal, a2_bal, b1_bal, b2_bal, nonce, partnerSignature) {
   address = address.toLowerCase() + "xpc";
   const channelMap = JSON.parse(localStorage[address.toLowerCase()]);
   channelMap[channelId].a1_bal = a1_bal;
@@ -6,6 +6,7 @@ function updateLocalBalance(address, channelId, a1_bal, a2_bal, b1_bal, b2_bal, 
   channelMap[channelId].b1_bal = b1_bal;
   channelMap[channelId].b2_bal = b2_bal;
   channelMap[channelId].nonce = nonce;
+  if(partnerSignature) channelMap[channelId].partnerSignature = partnerSignature;
   localStorage.setItem(address.toLowerCase(), JSON.stringify(channelMap));
 }
 
@@ -78,5 +79,8 @@ function deleteChannelFromLocal(channelId) {
   console.log(channelMap);
   delete channelMap[channelId];
   console.log(channelMap);
+  if(Object.keys(channelMap).length == 0) {
+    localStorage.removeItem(keyVal);
+  }
   localStorage.setItem(keyVal, JSON.stringify(channelMap));
 }
