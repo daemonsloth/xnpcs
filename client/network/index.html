@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head >
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XPC: mediated mode</title>
+  <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/web3/4.0.1/web3.min.js"></script> -->
+  <script src="../common/web3.min.js"></script>
+  <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.5.0/ethers.umd.min.js"></script> -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+  <script src="lib/node_modules.js"></script>
+  
+  <script src="localstorage_funcs.js"></script>
+  <script src="p2p_functions.js"></script>
+  <script src="ui_functions.js"></script>
+  <script src="network_functions.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div class="mt-4 p-5 bg-dark text-white" style="margin:0 !important;">
+    <div class="container">
+      <h1 class="display-4">XPC Client</h1>
+      <p class="lead"><span class="badge badge-text-bg">Mode : Network</span> interface for making payments anywhere in the network</p>
+      <button id="conwall" class="btn btn-secondary" onclick="connectWallet()">Connect Wallet</button>
+      <button id="switch_button" class="btn btn-light" onclick="window.location.pathname = '/spc';">
+        Switch to SPC
+      </button>
+      <button id="xpc_button" class="btn btn-light" onclick="window.location.pathname = '/xpc';">
+        Switch to XPC
+      </button>
+      <!-- <br> -->
+      Active Wallet Address : <span id="myAddrText">No Wallet Connected</span>
+      <br> <br>
+      Active Username : <span id="uname_show">No Username</span>
+    </div>
+  </div>
+
+  <br>
+
+  <div class="container">
+
+    <ul class="nav nav-pills" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link btn btn-secondary" data-bs-toggle="tab" data-bs-target="#connect-tab-pane" type="button" role="tab">
+          Connect Peer
+        </button>
+      </li>
+
+      <li class="nav-item" role="presentation">
+        <button class="nav-link btn btn-secondary" id="profile-tab" data-bs-toggle="tab" data-bs-target="#view-tab-pane" type="button" role="tab">
+          View Channels
+        </button>
+      </li>
+
+      <li class="nav-item" role="presentation">
+        <button class="nav-link btn btn-secondary active" id="disabled-tab" data-bs-toggle="tab" data-bs-target="#offchain-tab-pane" type="button" role="tab">
+          Network Transfer
+        </button>
+      </li>
+
+    </ul>
+    <div class="tab-content" id="myTabContent">
+      <div class="tab-pane fade" id="connect-tab-pane" role="tabpanel" tabindex="0">
+        <section>
+          <h2>Manage peer-to-peer connections</h2>
+          <div>
+            <h4>Register a username</h4>
+            <div class="input-group mb-3">
+              <input id="uname" type="text" class="form-control" placeholder="Enter a new username">
+              <button class="btn btn-outline-secondary" type="button" style="margin:0px; border-width: 1px 0px 1px 1px;" onclick="genUsername()">
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
+              <button class="btn btn-outline-secondary" type="button" style="margin:0px" onclick="registerUser(document.querySelector('#uname').value)">
+                Register Username
+              </button>
+            </div>
+            
+            <h4>Connect with a peer</h4>
+            <div class="input-group mb-3">
+              <input id="fname" type="text" class="form-control" placeholder="Peer's username who is currently active on XPC mode">
+              <button class="btn btn-outline-secondary" type="button" style="margin:0px" onclick="connectPeer(document.querySelector('#fname').value)">
+                Connect Peer
+              </button>
+            </div>
+
+            
+            
+          </div>
+        </section>
+      </div>
+
+      <div class="tab-pane fade" id="view-tab-pane" role="tabpanel" tabindex="0">
+        <section>
+          <h2>View a list of your cross-chain payment channels</h2>
+          <button class="btn btn-secondary" onclick="refreshChannels()">Refresh Channels</button>
+          <table class="table" id="channelTable">
+            <thead>
+              <tr>
+                <th scope="col">Channel ID</th>
+                <th scope="col">Partner Address There</th>
+                <th scope="col">You Here</th>
+                <th scope="col">Partner Here</th>
+                <th scope="col">You There</th>
+                <th scope="col">Partner There</th>
+              </tr>
+            </thead>
+            <tbody id="channelTableBody">
+              
+            </tbody>
+          </table>
+        </section>
+      </div>
+      
+      <div class="tab-pane fade show active" id="offchain-tab-pane" role="tabpanel" tabindex="0">
+        <section>
+          <h2>Transfer anywhere</h2>
+          <div>
+            <form onsubmit="return false">
+              <!-- <select class="form-select" id="peerlist_2">
+                <option selected>No Peers Connected</option>
+              </select> -->
+              <div class="input-group mb-2">
+                <span class="input-group-text">Public Address</span>
+                <input id="receiver" type="text" class="form-control" 
+                      value="0xd21dff17854b3396712c4d82f98d64d33ea4fd3a"
+                      placeholder="Enter the public address of the receiver" required>
+              </div>
+              <div class="input-group mb-2">
+                <input id="transferInput" type="number" min="0.000000" step="0.000001" class="form-control" 
+                      value="0.000001"
+                      placeholder="Amount to send in remote currency" required>
+                <span class="input-group-text">yourETH</span>
+              </div>
+              <br>
+              <button type="submit" class="btn btn-secondary" onclick="performNetworkTransfer()">
+                Make Transfer
+              </button>
+            </form>
+            <div id="bp_data" class="animate__animated animate__bounceIn" style="display:none"></div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+
+    <div id="all_alerts"></div>
+    
+    
+  </div>
+</body>
+</html>

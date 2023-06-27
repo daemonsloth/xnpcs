@@ -1,0 +1,107 @@
+html {
+  /* margin-left: 40px; */
+  /* background-color: rgb(56, 56, 56); */
+  /* color: rgb(207, 207, 207); */
+  /* font-family: sans-serif; */
+  height: 150%;
+  padding-bottom: 20px;
+}
+
+section {
+  /* height: 250px; */
+  margin-top: 30px;
+  margin-bottom: 30px;
+}
+
+#switch_button {
+  position: absolute;
+  top: 20px;
+  right: 40px;
+}
+
+#xpc_button {
+  position: absolute;
+  top: 70px;
+  right: 40px;
+}
+
+#conwall {
+  position: absolute;
+  top: 120px;
+  right: 40px;
+}
+
+.badge-text-bg {
+  color: #fff!important;
+  background-color: #00764e;
+}
+
+.btn-right-margin {
+  margin-right: 10px;
+}
+
+
+/* .addressInput {
+  width: 350px;
+} */
+
+h2 {
+  margin-bottom: 30px;
+}
+
+.loader {
+  transition: 0.5s all;
+}
+
+#all_alerts {
+  transition: 0.5s all;
+}
+
+#bp_data {
+  width: 400px;
+  border: 1px solid #969696;
+  padding: 20px;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+
+
+
+/* bootstrap fixes */
+
+
+.nav-link[data-bs-target] {
+  color: rgb(33, 33, 33);
+  /* margin: 0 10px 0 0; */
+  border: 1px solid rgb(205, 205, 205);
+  border-radius: 0px;
+}
+.nav-link[data-bs-target]:hover {
+    color: var(--bs-btn-hover-color);
+    background-color: var(--bs-btn-hover-bg);
+    border-color: var(--bs-btn-hover-border-color);
+}
+.nav-link[data-bs-target].active {
+    color: var(--bs-btn-hover-color);
+    /* background-color: var(--bs-btn-hover-bg); */
+    background-color: var(--bs-btn-active-bg);
+    border-color: var(--bs-btn-hover-border-color);
+    /* border-radius: 20px; */
+}
+
+.btn {
+  border-radius: 100px;
+  margin-bottom: 20px;
+}
+
+.alert {
+  border-radius: 200px;
+}
+
+/* media queries */
+
+@media screen and (max-width: 700px) {
+  button.nav-link {
+    border-radius: 0px;
+  } 
+}

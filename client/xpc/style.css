@@ -19,9 +19,15 @@ section {
   right: 40px;
 }
 
-#conwall {
+#network_button {
   position: absolute;
   top: 70px;
+  right: 40px;
+}
+
+#conwall {
+  position: absolute;
+  top: 120px;
   right: 40px;
 }
 
