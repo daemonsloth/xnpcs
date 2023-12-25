@@ -1,7 +1,7 @@
 
-# XPC : Cross-Chain Payment Channel
+# XNPCS : Cross-Network Payment Channel System
 
-XPC is an implementation of CCPC cross-chain payment channel protocol which was developed as part of my research project at IITB. This GitHub repository serves as a reference implementation for the protocol, providing a comprehensive codebase and a documentation for easy understanding and adoption.
+XNPCS includes an implementation of CCPC cross-chain payment channel protocol which was developed as part of my research project at IITB. This GitHub repository serves as a reference implementation for the protocol, providing a comprehensive codebase and a documentation for easy understanding and adoption.
 
 The protocol focuses on enabling seamless and secure payment transactions between different blockchain networks. XPC, as an implementation of this protocol, aims to showcase its capabilities and serve as a practical example of its functionality.
 
